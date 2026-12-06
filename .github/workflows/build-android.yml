@@ -10,45 +10,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 1. Toolchain con target específico
       - name: Setup Rust (arm64 Android)
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
 
-      # 2. Caché inteligente de Rust
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          # Clave única para evitar colisiones con otros targets
           shared-key: "nsh-android-arm64"
-          # Solo la rama main escribe la caché; las feature branches solo leen
           save-if: ${{ github.ref == 'refs/heads/main' }}
-          # Guarda la caché incluso si el empaquetado falla
           cache-on-failure: true
-
-      # 3. Caché del NDK (opcional pero recomendado)
-      - name: Cache Android NDK
-        uses: actions/cache@v4
-        with:
-          path: ~/android-sdk/ndk
-          key: ndk-30.0.16248370
 
       - name: Setup Android SDK & NDK
         uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-35'
 
+      # 👇 ESTE ES EL PASO QUE FALTABA
+      - name: Install GLib development packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglib2.0-dev pkg-config
+
       - name: Install NSH
         run: |
           curl -fsSL https://nsh.dev/install.sh | sh
           echo "$HOME/.nsh/bin" >> $GITHUB_PATH
 
-      - name: Build APK
+      - name: Build APK (solo arm64-v8a)
         run: nsh package --target android --abi arm64-v8a
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: login-rust-apk
+          name: mi-login-rust-apk-arm64
           path: .nsh/out/*.apk
