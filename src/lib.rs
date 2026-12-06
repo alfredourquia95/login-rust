@@ -1,6 +1,13 @@
-use nsh::prelude::*;
-use nsh::element::*;
+use nsh_core::prelude::*;
+use nsh_base::element::*;
 
+rust
+#[native_module("login-rust/native")]
+fn native(registry: &mut Registry) {
+    registry.register::<App>();
+}
+
+#[component]
 // El componente raíz que tu nsh.json busca como "App"
 pub fn App() -> impl Element {
     view()
