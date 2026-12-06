@@ -1,7 +1,6 @@
 use nsh_core::prelude::*;
 use nsh_base::element::*;
 
-rust
 #[native_module("login-rust/native")]
 fn native(registry: &mut Registry) {
     registry.register::<App>();
