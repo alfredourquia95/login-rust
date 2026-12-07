@@ -33,9 +33,11 @@ jobs:
             libgraphene-1.0-dev \
             pkg-config
 
-      # 👇 2. Setup del SDK oficial
+      # 👇 2. CORRECCIÓN: Especificar explícitamente los paquetes para evitar el error de 'tools'
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
 
       # 👇 3. Instalar NDK r27 (LTS) con sdkmanager
       - name: Install NDK r27
