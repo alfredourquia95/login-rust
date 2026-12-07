@@ -55,8 +55,12 @@ jobs:
           curl -fsSL https://nsh.dev/install.sh | sh
           echo "$HOME/.nsh/bin" >> $GITHUB_PATH
 
-      - name: Build APK (solo arm64-v8a, modo release)
-        run: nsh package --target android --abi arm64-v8a --release
+      - name: Build APK (solo arm64-v8a)
+        run: nsh package --target android --abi arm64-v8a
+      - name: Inspect generated native library
+        run: |
+          ls -lh target/aarch64-linux-android/release/libnsh.so
+          file target/aarch64-linux-android/release/libnsh.so
 
 
       - name: Upload APK
