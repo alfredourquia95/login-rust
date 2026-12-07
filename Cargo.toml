@@ -6,6 +6,13 @@ publish = false
 
 [workspace]
 
+[profile.release]
+lto = true           # Link-Time Optimization: elimina código muerto entre dependencias.
+codegen-units = 1    # Permite optimizaciones más agresivas (la compilación tarda un poco más, pero vale la pena).
+opt-level = "s"      # Optimiza específicamente para tamaño ("s") en lugar de velocidad pura ("3").
+strip = true         # Elimina los símbolos y la información de depuración del binario final.
+panic = "abort"      # Reduce el tamaño del código eliminando la maquinaria de "unwinding" de pánicos.
+
 [dependencies]
 nsh-core = "0.8.1"
 nsh-base = "0.8.1"
