@@ -57,11 +57,6 @@ jobs:
 
       - name: Build APK (solo arm64-v8a)
         run: nsh package --target android --abi arm64-v8a
-      - name: Inspect generated native library
-        run: |
-          ls -lh target/aarch64-linux-android/release/libnsh.so
-          file target/aarch64-linux-android/release/libnsh.so
-
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
