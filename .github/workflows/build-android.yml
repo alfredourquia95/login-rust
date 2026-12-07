@@ -22,23 +22,31 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
 
-      # 1. Usar una acción que permita fijar la versión del NDK
-      - name: Setup Android SDK & NDK r27 (LTS)
-        uses: amyu/setup-android@v6.0
-        with:
-          ndk-version: '27.3.13750724' # Versión LTS compatible con zstd-sys
-          packages: 'platforms;android-35'
+      # 👇 1. Dependencias de Linux (necesarias para el HOST de NSH)
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libglib2.0-dev \
+            libpango1.0-dev \
+            libgtk-4-dev \
+            libgraphene-1.0-dev \
+            pkg-config
 
-      # 2. Verificar que el NDK correcto está en el entorno
+      # 👇 2. Setup del SDK oficial
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      # 👇 3. Instalar NDK r27 (LTS) con sdkmanager
+      - name: Install NDK r27
+        run: |
+          sdkmanager "ndk;27.3.13750724"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> $GITHUB_ENV
+
       - name: Verify NDK version
         run: |
-          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
-          echo "NDK en PATH:"
-          ls -la $ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang || true
-
-      # 3. (Opcional) Instalar solo pkg-config, que es ligero y a veces útil
-      - name: Install pkg-config
-        run: sudo apt-get update && sudo apt-get install -y pkg-config
+          echo "Usando NDK en: $ANDROID_NDK_HOME"
+          ls $ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
 
       - name: Install NSH
         run: |
