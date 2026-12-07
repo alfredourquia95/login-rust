@@ -1,5 +1,5 @@
 use nsh_core::prelude::*;
-use nsh_base::element::*;
+use nsh_base::{input, button};
 
 #[native_module("login-rust/native")]
 fn native(registry: &mut Registry) {
@@ -7,65 +7,110 @@ fn native(registry: &mut Registry) {
 }
 
 #[component]
-// El componente raíz que tu nsh.json busca como "App"
-pub fn App() -> impl Element {
+pub fn App() -> impl IntoElement {
     view()
-        // Fondo de pantalla con gradiente
-        .class("flex items-center justify-center h-full w-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-6")
+        .flex_1()
+        .items_center()
+        .justify_center()
+        .bg_linear(deg(135.0))
+        .gradient_from(rgb(0x6366F1))
+        .gradient_to(rgb(0xEC4899))
         .child(
-            // La tarjeta contenedora con efecto Glassmorphism
             view()
-                .class("flex flex-col gap-6 p-10 rounded-3xl bg-white/10 border border-white/20 shadow-2xl w-full max-w-[480px] lg:max-w-[540px]")
-                // Desenfoque nativo en Rust
+                .flex_col()
+                .gap_6()
+                .p_10()
+                .rounded_3xl()
+                .bg(rgba(0xFFFFFF1A))
+                .border_1()
+                .border_color(rgba(0xFFFFFF33))
+                .shadow_2xl()
                 .backdrop_blur(px(24.0))
-                .child((
-                    // Encabezado
+                .w_full()
+                .max_w(px(480.0))
+                .child(
                     view()
-                        .class("flex flex-col gap-2 items-center mb-2")
-                        .child((
-                            text("Bienvenido")
-                                .class("text-3xl font-bold text-white text-center"),
-                            text("Ingresa tus credenciales para continuar")
-                                .class("text-base text-white/70 text-center"),
-                        )),
+                        .flex_col()
+                        .gap_6()
+                        .child([
+                            // Encabezado
+                            view()
+                                .flex_col()
+                                .gap_2()
+                                .items_center()
+                                .mb_2()
+                                .child([
+                                    text("Bienvenido")
+                                        .text_3xl()
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_color(white())
+                                        .text_center()
+                                        .into_element(),
+                                    text("Ingresa tus credenciales para continuar")
+                                        .text_base()
+                                        .text_color(rgba(0xFFFFFFB3))
+                                        .text_center()
+                                        .into_element(),
+                                ])
+                                .into_element(),
 
-                    // Campo de Email
-                    view()
-                        .class("flex flex-col gap-2")
-                        .child((
-                            text("Correo electrónico")
-                                .class("text-sm font-medium text-white/90"),
-                            input()
-                                .placeholder("tu@email.com")
-                                .keyboard_type(KeyboardType::EmailAddress)
-                                .auto_capitalize(AutoCapitalize::None)
-                                .class("p-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 focus:ring-2 focus:ring-white/50 outline-none"),
-                        )),
+                            // Campo de Email
+                            view()
+                                .flex_col()
+                                .gap_2()
+                                .child([
+                                    text("Correo electrónico")
+                                        .text_sm()
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(rgba(0xFFFFFFE6))
+                                        .into_element(),
+                                    input()
+                                        .placeholder("tu@email.com")
+                                        .keyboard_type(KeyboardType::Email)
+                                        .auto_capitalize(AutoCapitalize::None)
+                                        .app_class("p-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 focus:ring-2 focus:ring-white/50 outline-none")
+                                        .into_element(),
+                                ])
+                                .into_element(),
 
-                    // Campo de Contraseña
-                    view()
-                        .class("flex flex-col gap-2")
-                        .child((
-                            text("Contraseña")
-                                .class("text-sm font-medium text-white/90"),
-                            input()
-                                .placeholder("••••••••")
-                                .masked(true)
-                                .return_key_type(ReturnKeyType::Go)
-                                .class("p-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 focus:ring-2 focus:ring-white/50 outline-none"),
-                        )),
+                            // Campo de Contraseña
+                            view()
+                                .flex_col()
+                                .gap_2()
+                                .child([
+                                    text("Contraseña")
+                                        .text_sm()
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(rgba(0xFFFFFFE6))
+                                        .into_element(),
+                                    input()
+                                        .placeholder("••••••••")
+                                        .masked(true)
+                                        .return_key_type(ReturnKeyType::Go)
+                                        .app_class("p-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 focus:ring-2 focus:ring-white/50 outline-none")
+                                        .into_element(),
+                                ])
+                                .into_element(),
 
-                    // Botón
-                    button()
-                        .class("mt-4 p-4 rounded-xl bg-white/20 border border-white/30 active:bg-white/30 hover:bg-white/25 transition-colors")
-                        .child(
-                            text("Iniciar Sesión")
-                                .class("text-white font-semibold")
-                        ),
-                    
-                    // Enlace inferior
-                    text("¿Olvidaste tu contraseña?")
-                        .class("text-sm text-white/60 text-center mt-2")
-                ))
+                            // Botón de Login
+                            button()
+                                .app_class("mt-4 p-4 rounded-xl bg-white/20 border border-white/30 active:bg-white/30 hover:bg-white/25 transition-colors")
+                                .child(
+                                    text("Iniciar Sesión")
+                                        .text_color(white())
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .into_element(),
+                                )
+                                .into_element(),
+
+                            // Enlace inferior
+                            text("¿Olvidaste tu contraseña?")
+                                .text_sm()
+                                .text_color(rgba(0xFFFFFF99))
+                                .text_center()
+                                .mt_2()
+                                .into_element(),
+                        ])
+                )
         )
 }
