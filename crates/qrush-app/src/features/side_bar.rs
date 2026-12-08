@@ -1,0 +1,104 @@
+//! Sidebar: the section selected in the activity bar. The explorer is a
+//! real `Tree`; search/git/debug are stubs for their phases.
+
+use nsh_base::{SelectValue, TreeEntry, TreeItem, input, tree};
+use nsh_core::prelude::*;
+
+use crate::demo::FileNode;
+use crate::state::{Activity, Shared};
+use crate::ui::chrome::{empty_state, section_header};
+use crate::ui::tokens;
+
+fn to_tree_item(node: &FileNode) -> TreeItem {
+    let item = TreeItem::new(node.id.clone(), node.label.clone());
+    if node.is_dir {
+        item.children(node.children.iter().map(to_tree_item))
+    } else {
+        item
+    }
+}
+
+fn explorer_tree(state: &Shared) -> impl IntoElement {
+    let items: Vec<TreeItem> = state.files.iter().map(to_tree_item).collect();
+    let active = state.active_file;
+    let st = state.clone();
+
+    tree()
+        .items(items)
+        .default_expanded(vec!["crates".into(), "crates/qrush-core".into(), "crates/qrush-app".into()])
+        .selected(move || SelectValue::from(active.get()))
+        .on_selected_change(move |id: &SharedString| st.open_file(id.clone()))
+        .accessibility_label("Project files")
+        .flex_1()
+        .list_class("p-1")
+        .item_class(
+            "group rounded-sm hover:bg-sidebar-accent selected:bg-sidebar-accent \
+             focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50",
+        )
+        .render_item(|entry: &TreeEntry| {
+            view()
+                .flex_row()
+                .gap_2()
+                .h_8()
+                .items_center()
+                .pl(px(6.0 + 14.0 * entry.depth as f32))
+                .child(
+                    text(entry.label.clone())
+                        .text_sm()
+                        .text_color(|| tokens::foreground()),
+                )
+        })
+        .empty(
+            view()
+                .p_4()
+                .child(text("No files open").text_sm().text_color(|| tokens::muted_foreground())),
+        )
+}
+
+fn search_section(state: &Shared) -> impl IntoElement {
+    let query = signal(String::new());
+    view()
+        .flex_1()
+        .flex_col()
+        .child(
+            view().p_2().child(
+                input()
+                    .value(move || query.get())
+                    .on_change(move |t: &str| query.set(t.to_string()))
+                    .placeholder("Search across files")
+                    .text_sm()
+                    .h_8()
+                    .px_2()
+                    .rounded_sm()
+                    .border_1()
+                    .border_color(|| tokens::border())
+                    .bg(|| tokens::background()),
+            ),
+        )
+        .child(empty_state("Search results arrive with FsPort (Phase 2)"))
+}
+
+pub fn side_bar(state: &Shared) -> impl IntoElement {
+    let activity = state.activity;
+    let st = state.clone();
+
+    view()
+        .flex_1()
+        .flex_col()
+        .bg(|| tokens::sidebar())
+        .child(dynamic(move || {
+            let title = match activity.get() {
+                Activity::Explorer => "EXPLORER",
+                Activity::Search => "SEARCH",
+                Activity::Git => "SOURCE CONTROL",
+                Activity::Debug => "RUN AND DEBUG",
+            };
+            section_header(title)
+        }))
+        .child(dynamic(move || match activity.get() {
+            Activity::Explorer => explorer_tree(&st).into_element(),
+            Activity::Search => search_section(&st).into_element(),
+            Activity::Git => empty_state("Git status arrives with VcsPort (Phase 2)").into_element(),
+            Activity::Debug => empty_state("Run and debug arrive with the container (Phase 1)").into_element(),
+        }))
+}

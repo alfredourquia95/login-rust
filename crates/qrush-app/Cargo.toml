@@ -1,0 +1,26 @@
+[package]
+name = "qrush-app"
+description = "QRUSH IDE composition root: UI, bridge and wiring. The NSH app."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[features]
+default = []
+# Kept as an empty marker so `nsh test --features nsh-harness` keeps working;
+# nsh-core 0.8.1 has no such feature of its own.
+nsh-harness = []
+
+[dependencies]
+qrush-core = { path = "../qrush-core" }
+qrush-infra = { path = "../qrush-infra" }
+nsh-base = "=0.8.1"
+nsh-core = "=0.8.1"
+crossbeam-channel = "0.5"
+
+# Host tooling: the harness runtime and test runner link this.
+[target.'cfg(all(not(target_os = "ios"), not(target_os = "android"), not(target_arch = "wasm32")))'.dependencies]
+nsh-platform-linux = { version = "=0.8.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net", "sound"] }

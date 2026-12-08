@@ -1,3 +1,5 @@
 .nsh/
 target/
 .jcode
+release.jks
+.qrush-keystore-credentials.txt

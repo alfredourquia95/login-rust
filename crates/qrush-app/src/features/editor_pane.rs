@@ -1,0 +1,149 @@
+//! Editor pane: document tabs, breadcrumbs, and the code `Editor` with an
+//! empty state when no file is open.
+
+use nsh_base::button;
+use nsh_base::editor::{EditorClasses, editor};
+use nsh_core::prelude::*;
+
+use crate::demo;
+use crate::state::Shared;
+use crate::ui::chrome::icon_button;
+use crate::ui::icons::X;
+use crate::ui::tokens;
+
+fn file_name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+fn tab(state: &Shared, id: SharedString) -> impl IntoElement {
+    let active = state.active_file;
+    let st_open = state.clone();
+    let st_close = state.clone();
+    let label = file_name(&id).to_string();
+    let id_open = id.clone();
+    let id_close = id.clone();
+    let selected_bg = {
+        let id = id.clone();
+        move || active.get().as_ref() == Some(&id)
+    };
+    let selected_fg = {
+        let id = id.clone();
+        move || active.get().as_ref() == Some(&id)
+    };
+
+    view()
+        .flex_row()
+        .items_center()
+        .h_9()
+        .border_r_1()
+        .border_color(|| tokens::border())
+        .bg(move || if selected_bg() { tokens::editor_bg() } else { tokens::sidebar() })
+        .child(
+            button()
+                .on_press(move || st_open.open_file(id_open.clone()))
+                .accessibility_label(format!("Open {}", label))
+                .h_9()
+                .px_3()
+                .child(
+                    text(label)
+                        .text_sm()
+                        .text_color(move || {
+                            if selected_fg() { tokens::foreground() } else { tokens::muted_foreground() }
+                        }),
+                ),
+        )
+        .child(icon_button(
+            X,
+            "Close editor",
+            || false,
+            move || st_close.close_file(&id_close),
+        ))
+}
+
+fn tab_strip(state: &Shared) -> impl IntoElement {
+    let open_files = state.open_files;
+    let st = state.clone();
+    view()
+        .flex_row()
+        .h_9()
+        .border_b_1()
+        .border_color(|| tokens::border())
+        .bg(|| tokens::sidebar())
+        .child(dynamic(move || {
+            let tabs = open_files.get();
+            view()
+                .flex_row()
+                .children(tabs.into_iter().map(|id| tab(&st, id).into_element()))
+        }))
+}
+
+fn breadcrumbs(state: &Shared) -> impl IntoElement {
+    let active = state.active_file;
+    view()
+        .flex_row()
+        .items_center()
+        .h_6()
+        .px_3()
+        .border_b_1()
+        .border_color(|| tokens::border())
+        .child(dynamic(move || {
+            let crumbs = active
+                .get()
+                .map(|p| p.split('/').collect::<Vec<_>>().join("  >  "))
+                .unwrap_or_default();
+            text(crumbs).text_xs().text_color(|| tokens::muted_foreground())
+        }))
+}
+
+fn open_editor(state: &Shared, id: &str) -> impl IntoElement {
+    let doc = state.documents.get(id);
+    let (language, initial) = match doc {
+        Some(d) => (d.language.to_string(), d.content.to_string()),
+        None => (demo::language_for(id).to_string(), String::new()),
+    };
+    let content = signal(SharedString::from(initial));
+    let mut classes = EditorClasses::default();
+    classes.gutter = Some("border-r border-border".into());
+    classes.line_number = Some("text-xs".into());
+    classes.content = Some("font-mono text-[14px]".into());
+    classes.active_line = Some("bg-accent/30".into());
+
+    editor()
+        .value(move || Some(content.get()))
+        .on_change(move |v: &SharedString| content.set(v.clone()))
+        .language(language)
+        .line_numbers(true)
+        .folding(true)
+        .active_line(true)
+        .accessibility_label(format!("Editor {}", id))
+        .classes(classes)
+        .flex_1()
+}
+
+pub fn editor_pane(state: &Shared) -> impl IntoElement {
+    let active = state.active_file;
+    let st = state.clone();
+
+    view()
+        .flex_1()
+        .flex_col()
+        .bg(|| tokens::editor_bg())
+        .child(tab_strip(state))
+        .child(breadcrumbs(state))
+        .child(dynamic(move || match active.get() {
+            Some(id) => open_editor(&st, &id).into_element(),
+            None => view()
+                .flex_1()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .gap_2()
+                .child(text("QRUSH IDE").text_2xl().font_weight(FontWeight::SEMIBOLD).text_color(|| tokens::foreground()))
+                .child(
+                    text("Select a file in the explorer to start editing")
+                        .text_sm()
+                        .text_color(|| tokens::muted_foreground()),
+                )
+                .into_element(),
+        }))
+}

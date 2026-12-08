@@ -1,0 +1,9 @@
+[package]
+name = "qrush-core"
+description = "QRUSH IDE domain: entities, DomainEvent, ports, PathMapper. Pure Rust, no NSH, no IO."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait = "0.1"

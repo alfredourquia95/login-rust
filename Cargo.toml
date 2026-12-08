@@ -1,27 +1,11 @@
-[package]
-name = "login-rust"
+[workspace]
+resolver = "2"
+members = ["crates/qrush-core", "crates/qrush-infra", "crates/qrush-app"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
-publish = false
+license = "MIT"
 
-[workspace]
-
-[profile.release]
-lto = true           # Link-Time Optimization: elimina código muerto entre dependencias.
-codegen-units = 1    # Permite optimizaciones más agresivas (la compilación tarda un poco más, pero vale la pena).
-opt-level = "s"      # Optimiza específicamente para tamaño ("s") en lugar de velocidad pura ("3").
-strip = true         # Elimina los símbolos y la información de depuración del binario final.
-panic = "abort"      # Reduce el tamaño del código eliminando la maquinaria de "unwinding" de pánicos.
-
-[dependencies]
-nsh-core = "0.8.1"
-nsh-base = "0.8.1"
-
-[target.'cfg(target_os = "linux")'.dependencies]
-nsh-platform-linux = { version = "0.8.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net", "sound"] }
-
-[target.'cfg(target_os = "macos")'.dependencies]
-nsh-platform-macos = { version = "0.8.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg"] }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-nsh-platform-windows = { version = "0.8.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net"] }
+# Dependency rule (inward): app -> ui -> bridge -> core <- infra.
+# qrush-core never depends on NSH, Android or IO.

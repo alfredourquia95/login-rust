@@ -1,0 +1,10 @@
+[package]
+name = "qrush-infra"
+description = "QRUSH IDE adapters: uproot, pty, lsp, git, fs, watch, store. Implements qrush-core ports."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+qrush-core = { path = "../qrush-core" }
+rusqlite = { version = "0.32", features = ["bundled"] }

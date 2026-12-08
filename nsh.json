@@ -1,9 +1,13 @@
 {
-  "name": "login-rust",
-  "id": "com.example.loginrust",
-  "version": "1.0.0",
+  "name": "QRUSH IDE",
+  "id": "com.alfredourquia.qrush",
+  "version": "0.1.0",
   "build": 1,
-  "rust": ".",
+  "rust": ["crates/qrush-app"],
   "root": "App",
-  "theme": "theme.json"
+  "theme": "theme.json",
+  "appearance": "dark",
+  "updater": {
+    "github": "alfredourquia95/qrush-ide"
+  }
 }
