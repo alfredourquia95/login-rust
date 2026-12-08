@@ -1,0 +1,13 @@
+[package]
+name = "qrush-bridge"
+description = "QRUSH transport lego: DomainEvent channel + engine drainer + ViewModel."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+qrush-core = { path = "../qrush-core" }
+qrush-infra-store = { path = "../qrush-infra-store" }
+nsh-base = "=0.8.1"
+nsh-core = "=0.8.1"
+crossbeam-channel = "0.5"

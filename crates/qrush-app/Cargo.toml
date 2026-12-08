@@ -1,6 +1,6 @@
 [package]
 name = "qrush-app"
-description = "QRUSH IDE composition root: UI, bridge and wiring. The NSH app."
+description = "QRUSH IDE composition root: wires the legos and mounts the shell."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,16 +10,19 @@ crate-type = ["rlib", "staticlib"]
 
 [features]
 default = []
-# Kept as an empty marker so `nsh test --features nsh-harness` keeps working;
-# nsh-core 0.8.1 has no such feature of its own.
 nsh-harness = []
 
 [dependencies]
-qrush-core = { path = "../qrush-core" }
-qrush-infra = { path = "../qrush-infra" }
+qrush-bridge = { path = "../qrush-bridge" }
+qrush-ui = { path = "../qrush-ui" }
+qrush-feature-activitybar = { path = "../qrush-feature-activitybar" }
+qrush-feature-explorer = { path = "../qrush-feature-explorer" }
+qrush-feature-editor = { path = "../qrush-feature-editor" }
+qrush-feature-terminal = { path = "../qrush-feature-terminal" }
+qrush-feature-statusbar = { path = "../qrush-feature-statusbar" }
+qrush-feature-palette = { path = "../qrush-feature-palette" }
 nsh-base = "=0.8.1"
 nsh-core = "=0.8.1"
-crossbeam-channel = "0.5"
 
 # Host tooling: the harness runtime and test runner link this.
 [target.'cfg(all(not(target_os = "ios"), not(target_os = "android"), not(target_arch = "wasm32")))'.dependencies]

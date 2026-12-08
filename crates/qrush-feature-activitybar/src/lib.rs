@@ -3,10 +3,10 @@
 
 use nsh_core::prelude::*;
 
-use crate::state::{Activity, Shared};
-use crate::ui::chrome::icon_button;
-use crate::ui::icons::{COMMAND, FILES, GIT_BRANCH, PLAY, SEARCH, TERMINAL};
-use crate::ui::tokens;
+use qrush_bridge::state::{Activity, Shared};
+use qrush_ui::chrome::icon_button;
+use qrush_ui::icons::{COMMAND, FILES, GIT_BRANCH, PLAY, SEARCH, TERMINAL};
+use qrush_ui::tokens;
 
 pub fn activity_bar(state: &Shared) -> impl IntoElement {
     let activity = state.activity;

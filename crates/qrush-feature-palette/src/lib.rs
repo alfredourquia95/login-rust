@@ -5,10 +5,10 @@
 use nsh_base::{button, input};
 use nsh_core::prelude::*;
 
-use crate::state::Shared;
-use crate::ui::chrome::icon_button;
-use crate::ui::icons::X;
-use crate::ui::tokens;
+use qrush_bridge::state::Shared;
+use qrush_ui::chrome::icon_button;
+use qrush_ui::icons::X;
+use qrush_ui::tokens;
 
 struct CommandSpec {
     label: &'static str,
@@ -26,7 +26,7 @@ fn close_editor(state: &Shared) {
 }
 
 fn show_explorer(state: &Shared) {
-    state.activity.set(crate::state::Activity::Explorer);
+    state.activity.set(qrush_bridge::state::Activity::Explorer);
 }
 
 const COMMANDS: &[CommandSpec] = &[

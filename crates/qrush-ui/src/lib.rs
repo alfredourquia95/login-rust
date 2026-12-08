@@ -1,0 +1,6 @@
+//! qrush-ui — the design system lego: tokens, drawn icons and shared
+//! chrome over `nsh/base`. No business logic, no IO.
+
+pub mod chrome;
+pub mod icons;
+pub mod tokens;

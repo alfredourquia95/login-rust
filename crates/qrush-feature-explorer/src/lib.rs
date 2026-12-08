@@ -4,10 +4,10 @@
 use nsh_base::{SelectValue, TreeEntry, TreeItem, input, tree};
 use nsh_core::prelude::*;
 
-use crate::demo::FileNode;
-use crate::state::{Activity, Shared};
-use crate::ui::chrome::{empty_state, section_header};
-use crate::ui::tokens;
+use qrush_bridge::demo::FileNode;
+use qrush_bridge::state::{Activity, Shared};
+use qrush_ui::chrome::{empty_state, section_header};
+use qrush_ui::tokens;
 
 fn to_tree_item(node: &FileNode) -> TreeItem {
     let item = TreeItem::new(node.id.clone(), node.label.clone());

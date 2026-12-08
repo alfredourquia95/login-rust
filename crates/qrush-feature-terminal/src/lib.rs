@@ -4,10 +4,10 @@
 use nsh_base::terminal;
 use nsh_core::prelude::*;
 
-use crate::state::Shared;
-use crate::ui::chrome::icon_button;
-use crate::ui::icons::X;
-use crate::ui::tokens;
+use qrush_bridge::state::Shared;
+use qrush_ui::chrome::icon_button;
+use qrush_ui::icons::X;
+use qrush_ui::tokens;
 
 pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     let visible = state.terminal_visible;

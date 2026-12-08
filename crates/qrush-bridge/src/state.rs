@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use nsh_core::prelude::*;
 use qrush_core::ports::{StorePort, session_keys};
-use qrush_infra::store::SessionStore;
+use qrush_infra_store::SessionStore;
 
 use crate::demo::{self, Document, FileNode};
 

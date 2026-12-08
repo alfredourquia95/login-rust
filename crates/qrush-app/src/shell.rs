@@ -7,12 +7,14 @@
 use nsh_base::{h_resizable, resizable_panel, v_resizable};
 use nsh_core::prelude::*;
 
-use crate::features::{
-    activity_bar::activity_bar, command_palette::command_palette, editor_pane::editor_pane,
-    side_bar::side_bar, status_bar::status_bar, terminal_panel::terminal_panel,
-};
-use crate::state::UiState;
-use crate::ui::tokens;
+use qrush_bridge::state::UiState;
+use qrush_feature_activitybar::activity_bar;
+use qrush_feature_editor::editor_pane;
+use qrush_feature_explorer::side_bar;
+use qrush_feature_palette::command_palette;
+use qrush_feature_statusbar::status_bar;
+use qrush_feature_terminal::terminal_panel;
+use qrush_ui::tokens;
 
 pub fn ide_shell(state: UiState) -> impl IntoElement {
     let state = state.shared();

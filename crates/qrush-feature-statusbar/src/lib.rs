@@ -3,10 +3,10 @@
 
 use nsh_core::prelude::*;
 
-use crate::demo;
-use crate::state::Shared;
-use crate::ui::icons::{ALERT_TRIANGLE, GIT_BRANCH, X_CIRCLE, ZAP, icon};
-use crate::ui::tokens;
+use qrush_bridge::demo;
+use qrush_bridge::state::Shared;
+use qrush_ui::icons::{ALERT_TRIANGLE, GIT_BRANCH, X_CIRCLE, ZAP, icon};
+use qrush_ui::tokens;
 
 fn item(paths: &'static str, label: String) -> impl IntoElement {
     view()

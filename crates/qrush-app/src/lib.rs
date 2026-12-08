@@ -1,16 +1,10 @@
 //! QRUSH IDE — composition root.
 //!
-//! Layers (inward dependencies): `qrush-app` wires the UI (this crate's
-//! `features` + `ui`) to `qrush-core` ports and `qrush-infra` adapters.
-//! The engine thread stays light: background work crosses the bridge as
-//! `DomainEvent`s.
+//! Wires the legos: the bridge (ViewModel + transport) and the feature
+//! panels (dumb views) into the shell layout. Business logic lives in
+//! `qrush-core` and its infra adapters, never here.
 
-mod bridge;
-mod demo;
-mod features;
 mod shell;
-mod state;
-mod ui;
 
 use nsh_core::prelude::*;
 
@@ -26,7 +20,7 @@ fn native(registry: &mut Registry) {
 
 #[component]
 pub fn App() -> impl IntoElement {
-    let state = state::UiState::new();
-    bridge::start(&state);
+    let state = qrush_bridge::state::UiState::new();
+    qrush_bridge::bridge::start(&state);
     shell::ide_shell(state)
 }

@@ -2887,12 +2887,28 @@ checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
 name = "qrush-app"
 version = "0.1.0"
 dependencies = [
- "crossbeam-channel",
  "nsh-base",
  "nsh-core",
  "nsh-platform-linux",
+ "qrush-bridge",
+ "qrush-feature-activitybar",
+ "qrush-feature-editor",
+ "qrush-feature-explorer",
+ "qrush-feature-palette",
+ "qrush-feature-statusbar",
+ "qrush-feature-terminal",
+ "qrush-ui",
+]
+
+[[package]]
+name = "qrush-bridge"
+version = "0.1.0"
+dependencies = [
+ "crossbeam-channel",
+ "nsh-base",
+ "nsh-core",
  "qrush-core",
- "qrush-infra",
+ "qrush-infra-store",
 ]
 
 [[package]]
@@ -2903,11 +2919,79 @@ dependencies = [
 ]
 
 [[package]]
-name = "qrush-infra"
+name = "qrush-feature-activitybar"
+version = "0.1.0"
+dependencies = [
+ "nsh-base",
+ "nsh-core",
+ "qrush-bridge",
+ "qrush-ui",
+]
+
+[[package]]
+name = "qrush-feature-editor"
+version = "0.1.0"
+dependencies = [
+ "nsh-base",
+ "nsh-core",
+ "qrush-bridge",
+ "qrush-ui",
+]
+
+[[package]]
+name = "qrush-feature-explorer"
+version = "0.1.0"
+dependencies = [
+ "nsh-base",
+ "nsh-core",
+ "qrush-bridge",
+ "qrush-ui",
+]
+
+[[package]]
+name = "qrush-feature-palette"
+version = "0.1.0"
+dependencies = [
+ "nsh-base",
+ "nsh-core",
+ "qrush-bridge",
+ "qrush-ui",
+]
+
+[[package]]
+name = "qrush-feature-statusbar"
+version = "0.1.0"
+dependencies = [
+ "nsh-base",
+ "nsh-core",
+ "qrush-bridge",
+ "qrush-ui",
+]
+
+[[package]]
+name = "qrush-feature-terminal"
+version = "0.1.0"
+dependencies = [
+ "nsh-base",
+ "nsh-core",
+ "qrush-bridge",
+ "qrush-ui",
+]
+
+[[package]]
+name = "qrush-infra-store"
 version = "0.1.0"
 dependencies = [
  "qrush-core",
  "rusqlite",
+]
+
+[[package]]
+name = "qrush-ui"
+version = "0.1.0"
+dependencies = [
+ "nsh-base",
+ "nsh-core",
 ]
 
 [[package]]

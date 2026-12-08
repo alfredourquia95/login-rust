@@ -1,11 +1,23 @@
 [workspace]
 resolver = "2"
-members = ["crates/qrush-core", "crates/qrush-infra", "crates/qrush-app"]
+members = [
+    "crates/qrush-core",
+    "crates/qrush-bridge",
+    "crates/qrush-ui",
+    "crates/qrush-infra-store",
+    "crates/qrush-feature-activitybar",
+    "crates/qrush-feature-explorer",
+    "crates/qrush-feature-editor",
+    "crates/qrush-feature-terminal",
+    "crates/qrush-feature-statusbar",
+    "crates/qrush-feature-palette",
+    "crates/qrush-app",
+]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
 
-# Dependency rule (inward): app -> ui -> bridge -> core <- infra.
+# Dependency rule (inward): app -> features/ui/bridge -> core <- infra.
 # qrush-core never depends on NSH, Android or IO.

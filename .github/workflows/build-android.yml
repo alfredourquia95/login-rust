@@ -43,7 +43,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> $GITHUB_ENV
 
       - name: Domain and infra unit tests
-        run: cargo test -p qrush-core -p qrush-infra
+        run: cargo test -p qrush-core -p qrush-infra-store
 
       - name: Install NSH
         run: |

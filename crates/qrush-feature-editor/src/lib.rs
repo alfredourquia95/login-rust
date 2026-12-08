@@ -5,11 +5,11 @@ use nsh_base::button;
 use nsh_base::editor::{EditorClasses, editor};
 use nsh_core::prelude::*;
 
-use crate::demo;
-use crate::state::Shared;
-use crate::ui::chrome::icon_button;
-use crate::ui::icons::X;
-use crate::ui::tokens;
+use qrush_bridge::demo;
+use qrush_bridge::state::Shared;
+use qrush_ui::chrome::icon_button;
+use qrush_ui::icons::X;
+use qrush_ui::tokens;
 
 fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
