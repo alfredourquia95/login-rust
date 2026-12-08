@@ -5,6 +5,7 @@
 use nsh_base::{button, input};
 use nsh_core::prelude::*;
 
+use qrush_bridge::panel::Panel;
 use qrush_bridge::state::Shared;
 use qrush_ui::chrome::icon_button;
 use qrush_ui::icons::X;
@@ -112,4 +113,25 @@ pub fn command_palette(state: &Shared) -> impl IntoElement {
                         }))
                 })),
         )
+}
+
+/// The shell-facing panel. Visibility is handled here (not in the shell):
+/// the overlay only draws when `palette_open` is set.
+pub struct PalettePanel;
+
+impl Panel for PalettePanel {
+    fn id(&self) -> &'static str { "palette" }
+    fn title(&self) -> &'static str { "Command Palette" }
+    fn render(&self, state: &Shared) -> AnyElement {
+        let palette_open = state.palette_open;
+        let st = state.clone();
+        dynamic(move || {
+            if palette_open.get() {
+                Some(command_palette(&st).into_element())
+            } else {
+                None
+            }
+        })
+        .into_element()
+    }
 }

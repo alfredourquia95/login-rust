@@ -4,6 +4,7 @@
 use nsh_core::prelude::*;
 
 use qrush_bridge::demo;
+use qrush_bridge::panel::Panel;
 use qrush_bridge::state::Shared;
 use qrush_ui::icons::{ALERT_TRIANGLE, GIT_BRANCH, X_CIRCLE, ZAP, icon};
 use qrush_ui::tokens;
@@ -42,4 +43,16 @@ pub fn status_bar(state: &Shared) -> impl IntoElement {
                 .unwrap_or("text");
             text(language).text_xs().text_color(|| tokens::statusbar_foreground())
         }))
+}
+
+/// The shell-facing panel: implements the `Panel` contract so the shell
+/// can compose this feature by id, without knowing its concrete type.
+pub struct StatusBarPanel;
+
+impl Panel for StatusBarPanel {
+    fn id(&self) -> &'static str { "statusbar" }
+    fn title(&self) -> &'static str { "Status Bar" }
+    fn render(&self, state: &Shared) -> AnyElement {
+        status_bar(state).into_element()
+    }
 }

@@ -4,6 +4,7 @@
 use nsh_base::terminal;
 use nsh_core::prelude::*;
 
+use qrush_bridge::panel::Panel;
 use qrush_bridge::state::Shared;
 use qrush_ui::chrome::icon_button;
 use qrush_ui::icons::X;
@@ -46,4 +47,16 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                 })
                 .flex_1(),
         )
+}
+
+/// The shell-facing panel: implements the `Panel` contract so the shell
+/// can compose this feature by id, without knowing its concrete type.
+pub struct TerminalPanel;
+
+impl Panel for TerminalPanel {
+    fn id(&self) -> &'static str { "terminal" }
+    fn title(&self) -> &'static str { "Terminal" }
+    fn render(&self, state: &Shared) -> AnyElement {
+        terminal_panel(state).into_element()
+    }
 }

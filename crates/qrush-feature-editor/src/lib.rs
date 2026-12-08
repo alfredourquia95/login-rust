@@ -6,6 +6,7 @@ use nsh_base::editor::{EditorClasses, editor};
 use nsh_core::prelude::*;
 
 use qrush_bridge::demo;
+use qrush_bridge::panel::Panel;
 use qrush_bridge::state::Shared;
 use qrush_ui::chrome::icon_button;
 use qrush_ui::icons::X;
@@ -146,4 +147,16 @@ pub fn editor_pane(state: &Shared) -> impl IntoElement {
                 )
                 .into_element(),
         }))
+}
+
+/// The shell-facing panel: implements the `Panel` contract so the shell
+/// can compose this feature by id, without knowing its concrete type.
+pub struct EditorPanel;
+
+impl Panel for EditorPanel {
+    fn id(&self) -> &'static str { "editor" }
+    fn title(&self) -> &'static str { "Editor" }
+    fn render(&self, state: &Shared) -> AnyElement {
+        editor_pane(state).into_element()
+    }
 }

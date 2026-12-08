@@ -4,6 +4,7 @@
 //! panels (dumb views) into the shell layout. Business logic lives in
 //! `qrush-core` and its infra adapters, never here.
 
+mod registry;
 mod shell;
 
 use nsh_core::prelude::*;
@@ -22,5 +23,5 @@ fn native(registry: &mut Registry) {
 pub fn App() -> impl IntoElement {
     let state = qrush_bridge::state::UiState::new();
     qrush_bridge::bridge::start(&state);
-    shell::ide_shell(state)
+    shell::ide_shell(state, registry::panels())
 }

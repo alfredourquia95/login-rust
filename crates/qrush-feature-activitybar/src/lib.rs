@@ -3,6 +3,7 @@
 
 use nsh_core::prelude::*;
 
+use qrush_bridge::panel::Panel;
 use qrush_bridge::state::{Activity, Shared};
 use qrush_ui::chrome::icon_button;
 use qrush_ui::icons::{COMMAND, FILES, GIT_BRANCH, PLAY, SEARCH, TERMINAL};
@@ -59,4 +60,16 @@ pub fn activity_bar(state: &Shared) -> impl IntoElement {
             move || palette_open.get(),
             move || palette_open.set(true),
         ))
+}
+
+/// The shell-facing panel: implements the `Panel` contract so the shell
+/// can compose this feature by id, without knowing its concrete type.
+pub struct ActivityBarPanel;
+
+impl Panel for ActivityBarPanel {
+    fn id(&self) -> &'static str { "activitybar" }
+    fn title(&self) -> &'static str { "Activity Bar" }
+    fn render(&self, state: &Shared) -> AnyElement {
+        activity_bar(state).into_element()
+    }
 }

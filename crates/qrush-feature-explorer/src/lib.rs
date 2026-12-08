@@ -5,6 +5,7 @@ use nsh_base::{SelectValue, TreeEntry, TreeItem, input, tree};
 use nsh_core::prelude::*;
 
 use qrush_bridge::demo::FileNode;
+use qrush_bridge::panel::Panel;
 use qrush_bridge::state::{Activity, Shared};
 use qrush_ui::chrome::{empty_state, section_header};
 use qrush_ui::tokens;
@@ -101,4 +102,16 @@ pub fn side_bar(state: &Shared) -> impl IntoElement {
             Activity::Git => empty_state("Git status arrives with VcsPort (Phase 2)").into_element(),
             Activity::Debug => empty_state("Run and debug arrive with the container (Phase 1)").into_element(),
         }))
+}
+
+/// The shell-facing panel: implements the `Panel` contract so the shell
+/// can compose this feature by id, without knowing its concrete type.
+pub struct ExplorerPanel;
+
+impl Panel for ExplorerPanel {
+    fn id(&self) -> &'static str { "sidebar" }
+    fn title(&self) -> &'static str { "Explorer" }
+    fn render(&self, state: &Shared) -> AnyElement {
+        side_bar(state).into_element()
+    }
 }
