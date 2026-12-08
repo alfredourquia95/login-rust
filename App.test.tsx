@@ -1,38 +1,39 @@
 // QRUSH IDE — Phase 0 headless tests. `nsh test` runs this file in a
 // headless runner built with qrush-app; `open(".")` mounts the root.
+// The default viewport is phone-sized (390x844pt); the shell tests use a
+// tablet viewport, the target device.
 import { expect, open, test } from "nsh/test";
 
+const TABLET = { viewport: { width: 1280, height: 800 } };
+
 test("the QRUSH shell mounts with its regions", async () => {
-  const app = await open(".");
+  const app = await open(".", TABLET);
   const texts = app.texts();
   expect(texts).toContain("EXPLORER");
   expect(texts).toContain("TERMINAL");
   expect(texts).toContain("main");
-  expect(texts).toContain("UTF-8");
   expect(texts).toContain("LSP: off");
 });
 
 test("the explorer lists the workspace crates", async () => {
-  const app = await open(".");
+  const app = await open(".", TABLET);
   const texts = app.texts();
   expect(texts).toContain("crates");
   expect(texts).toContain("Cargo.toml");
 });
 
 test("spike F0: background events cross the bridge onto a signal", async () => {
-  const app = await open(".");
-  // The synthetic producer emits twice a second; the drainer applies them
-  // on the engine thread. After 1.5s the counter must have moved.
-  await new Promise((resolve) => setTimeout(resolve, 1500));
+  const app = await open(".", TABLET);
+  // Two known events (one emitted on the engine, one from a background
+  // thread): "bridge 2" is the stable end state once both are drained,
+  // so waitFor pumps frames until both crossed the bridge.
+  await app.waitFor("text:bridge 2");
   const counter = app.texts().find((t) => t.startsWith("bridge "));
-  expect(counter).toBeDefined();
-  expect(counter).not.toBe("bridge 0");
+  expect(counter).toBe("bridge 2");
 });
 
-test("opening a file shows its tab and breadcrumbs", async () => {
-  const app = await open(".");
-  await app.press("label:Project files");
-  // The tree lists lib.rs under crates/qrush-core.
-  const lib = app.texts().includes("lib.rs");
-  expect(lib).toBe(true);
+test("opening a file shows its breadcrumbs", async () => {
+  const app = await open(".", TABLET);
+  await app.press("text:lib.rs");
+  await app.waitFor("text:crates  >  qrush-core  >  src  >  lib.rs");
 });

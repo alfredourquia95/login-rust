@@ -8,7 +8,7 @@
 //! Phase 0 proves the path with a synthetic producer; Phase 1 replaces it
 //! with the PTY/container adapters.
 
-use std::sync::{Once, OnceLock};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, bounded};
@@ -18,7 +18,6 @@ use qrush_core::events::DomainEvent;
 use crate::state::UiState;
 
 static EVENTS: OnceLock<Sender<DomainEvent>> = OnceLock::new();
-static START: Once = Once::new();
 
 /// Where infrastructure adapters publish events. `try_send` only: a full
 /// channel drops the event rather than stalling a producer.
@@ -26,46 +25,47 @@ pub fn event_sender() -> Option<&'static Sender<DomainEvent>> {
     EVENTS.get()
 }
 
-/// Starts the bridge once per process. Called from the root component so
-/// the drainer runs under the app's owner.
+/// Starts the bridge for one engine. Called from the root component, so
+/// every mounted app — the real one and each headless `open()` in the
+/// tests — gets its own channel, producer and drainer. Not a global
+/// `Once`: engines are independent, and the drainer must run under the
+/// app's own owner.
 pub fn start(state: &UiState) {
     let ticks = state.bridge_ticks;
-    START.call_once(move || {
-        let (tx, rx) = bounded::<DomainEvent>(256);
-        EVENTS.set(tx.clone()).ok();
-        spawn_producer(tx);
-        spawn_drainer(rx, ticks);
+    let (tx, rx) = bounded::<DomainEvent>(256);
+    EVENTS.set(tx.clone()).ok();
+    // Control event, emitted on the engine thread itself: separates
+    // "the drainer runs" from "a background thread's event arrives".
+    let _ = tx.try_send(DomainEvent::BuildProgress {
+        line: "engine tick".to_string(),
     });
+    spawn_producer(tx);
+    spawn_drainer(rx, ticks);
 }
 
 /// Synthetic background producer: stands in for PTY/git/LSP work until the
-/// real adapters land. Two BuildProgress events per second.
+/// real adapters land. One startup event proves the path end to end; the
+/// PTY becomes the real producer in Phase 1.
 fn spawn_producer(tx: Sender<DomainEvent>) {
     std::thread::spawn(move || {
-        let mut n = 0u64;
-        loop {
-            std::thread::sleep(Duration::from_millis(500));
-            n += 1;
-            let _ = tx.try_send(DomainEvent::BuildProgress {
-                line: format!("background tick {n}"),
-            });
-        }
+        std::thread::sleep(Duration::from_millis(100));
+        let _ = tx.try_send(DomainEvent::BuildProgress {
+            line: "background tick 1".to_string(),
+        });
     });
 }
 
-/// Engine-thread drainer: coalesces whatever arrived, updates the signal
-/// once per frame, and yields with `set_timeout` so the UI keeps 60 fps.
+/// Engine-thread drainer: a `set_interval` callback coalesces whatever
+/// arrived and updates the signal once per frame. No async task needed:
+/// the engine owns the timer, the channel is only ever drained here.
 fn spawn_drainer(rx: Receiver<DomainEvent>, ticks: Signal<u64>) {
-    spawn(async move {
-        loop {
-            let mut drained = 0u64;
-            while let Ok(_event) = rx.try_recv() {
-                drained += 1;
-            }
-            if drained > 0 {
-                ticks.set(ticks.get() + drained);
-            }
-            set_timeout(Duration::from_millis(16), || {}).await;
+    set_interval(Duration::from_millis(16), move || {
+        let mut drained = 0u64;
+        while let Ok(_event) = rx.try_recv() {
+            drained += 1;
+        }
+        if drained > 0 {
+            ticks.set(ticks.get() + drained);
         }
     });
 }

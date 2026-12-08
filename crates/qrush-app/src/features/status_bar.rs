@@ -27,6 +27,7 @@ pub fn status_bar(state: &Shared) -> impl IntoElement {
         .gap_3()
         .px_2()
         .h_6()
+        .overflow_hidden()
         .bg(|| tokens::statusbar())
         .child(item(GIT_BRANCH, "main".to_string()))
         .child(item(X_CIRCLE, "0".to_string()))
@@ -34,7 +35,6 @@ pub fn status_bar(state: &Shared) -> impl IntoElement {
         .child(text("LSP: off").text_xs().text_color(|| tokens::statusbar_foreground()))
         .child(view().flex_1())
         .child(dynamic(move || item(ZAP, format!("bridge {}", ticks.get()))))
-        .child(text("Ln 1, Col 1").text_xs().text_color(|| tokens::statusbar_foreground()))
         .child(dynamic(move || {
             let language = active
                 .get()
@@ -42,5 +42,4 @@ pub fn status_bar(state: &Shared) -> impl IntoElement {
                 .unwrap_or("text");
             text(language).text_xs().text_color(|| tokens::statusbar_foreground())
         }))
-        .child(text("UTF-8").text_xs().text_color(|| tokens::statusbar_foreground()))
 }
