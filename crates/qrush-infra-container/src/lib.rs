@@ -42,7 +42,19 @@ impl UprootContainer {
     }
 
     /// Where the uProot binary lives once written.
+    ///
+    /// On Android this is the APK's `nativeLibraryDir` (`libuproot.so` shipped
+    /// in `lib/arm64-v8a/`): the only app-data directory the kernel lets you
+    /// `execve()` from on targetSdk 29+ (W^X). The rootfs still lives in
+    /// `work_dir` because uProot loads guest binaries in user space — only
+    /// the initial `execve(uproot)` needs the executable directory.
     pub fn binary_path(&self) -> PathBuf {
+        #[cfg(target_os = "android")]
+        {
+            if let Some(dir) = native_library_dir() {
+                return dir.join("libuproot.so");
+            }
+        }
         self.work_dir.join("bin").join("uproot")
     }
 
@@ -51,21 +63,35 @@ impl UprootContainer {
     }
 
     /// Write the embedded binary to disk with exec permission. Idempotent.
+    /// On Android the binary is already in `nativeLibraryDir` (read-only),
+    /// so this only verifies it shipped in the APK.
     fn write_binary(&self) -> CoreResult<PathBuf> {
         let bin = self.binary_path();
         if bin.exists() {
             return Ok(bin);
         }
-        let dir = bin.parent().ok_or_else(|| CoreError::Io("no bin dir".into()))?;
-        std::fs::create_dir_all(dir).map_err(io)?;
-        std::fs::write(&bin, UPROOT_BIN).map_err(io)?;
-        #[cfg(unix)]
+        #[cfg(target_os = "android")]
         {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755))
-                .map_err(io)?;
+            // nativeLibraryDir is read-only: the binary must have been
+            // injected into the APK's lib/arm64-v8a/ at package time.
+            return Err(CoreError::Io(format!(
+                "libuproot.so not found in nativeLibraryDir ({}); it must ship inside the APK",
+                bin.display()
+            )));
         }
-        Ok(bin)
+        #[cfg(not(target_os = "android"))]
+        {
+            let dir = bin.parent().ok_or_else(|| CoreError::Io("no bin dir".into()))?;
+            std::fs::create_dir_all(dir).map_err(io)?;
+            std::fs::write(&bin, UPROOT_BIN).map_err(io)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755))
+                    .map_err(io)?;
+            }
+            Ok(bin)
+        }
     }
 
     /// Extract the embedded Alpine rootfs, preserving symlinks. Idempotent:
@@ -121,6 +147,21 @@ impl UprootContainer {
 
 fn io(e: std::io::Error) -> CoreError {
     CoreError::Io(e.to_string())
+}
+
+/// The APK's native library directory, resolved from `/proc/self/maps`:
+/// the directory where Android extracted `libnsh.so` (and, with it, our
+/// `libuproot.so`). That directory is executable on targetSdk 29+.
+#[cfg(target_os = "android")]
+fn native_library_dir() -> Option<PathBuf> {
+    let maps = std::fs::read_to_string("/proc/self/maps").ok()?;
+    for line in maps.lines() {
+        if line.contains("libnsh.so") {
+            let path = line.split_whitespace().last()?;
+            return Path::new(path).parent().map(|p| p.to_path_buf());
+        }
+    }
+    None
 }
 
 #[async_trait]

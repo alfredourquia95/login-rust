@@ -76,6 +76,30 @@ jobs:
             nsh package --target android --abi arm64-v8a
           fi
 
+      - name: Inject uProot into the APK (nativeLibraryDir) and re-sign
+        env:
+          NSH_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -e
+          APK=$(realpath "$(ls .nsh/out/*.apk | head -1)")
+          # Android 10+ (targetSdk 29+) blocks execve() from the app's home
+          # dir (EACCES). The only executable app-data dir is the APK's
+          # nativeLibraryDir, so uProot ships as lib/arm64-v8a/libuproot.so.
+          mkdir -p /tmp/apklib/lib/arm64-v8a
+          cp crates/qrush-infra-container/assets/uproot-aarch64 \
+            /tmp/apklib/lib/arm64-v8a/libuproot.so
+          chmod 755 /tmp/apklib/lib/arm64-v8a/libuproot.so
+          (cd /tmp/apklib && zip -r "$APK" lib/)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f 4 "$APK" /tmp/app-aligned.apk
+          if [ "$HAS_KEYSTORE" = "true" ]; then
+            "$BT/apksigner" sign --ks release.jks --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:NSH_KEYSTORE_PASSWORD --out "$APK" /tmp/app-aligned.apk
+          else
+            cp /tmp/app-aligned.apk "$APK"
+          fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: qrush-apk-arm64
