@@ -96,6 +96,16 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                 .on_resize(on_resize)
                 .flex_1(),
         )
+        .on_press({
+            let terminal_ref = state.terminal_ref;
+            move |_: &PressEvent| {
+                // Also focus on every tap: the terminal's internal on_press
+                // is not reliable on Android.
+                if let Some(api) = terminal_ref.api::<nsh_base::TerminalApi>() {
+                    api.focus();
+                }
+            }
+        })
         .child(extended_keyboard_bar({
             let state = state.clone();
             move |seq: &str| {
