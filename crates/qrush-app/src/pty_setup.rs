@@ -32,6 +32,10 @@ pub fn wire(state: &mut UiState) {
                     let _ = tx.try_send(DomainEvent::BuildProgress {
                         line: format!("shell spawn failed: {e}"),
                     });
+                    let _ = tx.try_send(DomainEvent::PtyOutput {
+                        session: 0,
+                        bytes: format!("\r\n[error] shell spawn failed: {e}\r\n").into_bytes(),
+                    });
                 }
             }
         }
