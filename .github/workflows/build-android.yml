@@ -47,7 +47,9 @@ jobs:
 
       - name: Install NSH
         run: |
-          curl -fsSL https://nsh.dev/install.sh | sh
+          # Pin the CLI to match the crates (=0.8.1): latest is now 0.9.0,
+          # which refuses to build crates from another nsh.
+          curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.8.1 sh
           echo "$HOME/.nsh/bin" >> $GITHUB_PATH
 
       # Los tests headless (`nsh test`) NO corren en CI: tardan demasiado.
