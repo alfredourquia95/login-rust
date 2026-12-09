@@ -28,6 +28,8 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     let on_data = {
         let state = state.clone();
         move |data: &SharedString| {
+            // Diagnostic counter: proves the terminal's on_data fires.
+            state.input_count.set(state.input_count.get() + 1);
             if let (Some(pty), Some(session)) = (state.pty.clone(), state.pty_session.get()) {
                 let bytes = data.as_bytes().to_vec();
                 spawn(async move {
@@ -71,9 +73,10 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                 )
                 .child(dynamic({
                     let session = state.pty_session;
+                    let input_count = state.input_count;
                     move || {
                         let label = match session.get() {
-                            Some(id) => format!("session {id}"),
+                            Some(id) => format!("session {id} / keys {}", input_count.get()),
                             None => "no session".to_string(),
                         };
                         text(label).text_xs().text_color(|| tokens::muted_foreground())
