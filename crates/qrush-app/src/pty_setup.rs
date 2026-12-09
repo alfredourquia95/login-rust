@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use qrush_bridge::{UiState, bridge::event_sender};
 use qrush_core::events::DomainEvent;
+use qrush_core::ports::PtyPort;
 use qrush_infra_pty::{PortablePtyAdapter, ShellSpec};
 #[cfg(target_os = "android")]
 use qrush_infra_container::UprootContainer;
