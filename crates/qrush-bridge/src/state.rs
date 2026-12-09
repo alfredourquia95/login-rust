@@ -32,6 +32,11 @@ pub struct UiState {
     pub palette_open: Signal<bool>,
     /// Spike F0: events drained from the background producer.
     pub bridge_ticks: Signal<u64>,
+    /// uProot spike: log lines projected from `DomainEvent::BuildProgress`.
+    pub spike_log: Signal<Vec<SharedString>>,
+    /// The container-spike command, wired by the composition root (app).
+    /// The view only invokes it; it never touches infra itself.
+    pub run_spike: std::rc::Rc<dyn Fn(&Shared)>,
     pub store: SessionStore,
 }
 
@@ -49,6 +54,8 @@ impl UiState {
             terminal_visible: signal(true),
             palette_open: signal(false),
             bridge_ticks: signal(0),
+            spike_log: signal(Vec::new()),
+            run_spike: std::rc::Rc::new(|_state: &Shared| {}),
             store,
         };
         state.restore_session();
@@ -98,5 +105,16 @@ impl UiState {
 
     pub fn shared(self) -> Shared {
         Rc::new(self)
+    }
+
+    /// Append a line to the spike log (capped at 200 lines).
+    pub fn log_spike(&self, line: impl Into<SharedString>) {
+        let mut lines = self.spike_log.get();
+        lines.push(line.into());
+        if lines.len() > 200 {
+            let drop = lines.len() - 200;
+            lines.drain(0..drop);
+        }
+        self.spike_log.set(lines);
     }
 }

@@ -5,6 +5,7 @@ members = [
     "crates/qrush-bridge",
     "crates/qrush-ui",
     "crates/qrush-infra-store",
+    "crates/qrush-infra-container",
     "crates/qrush-feature-activitybar",
     "crates/qrush-feature-explorer",
     "crates/qrush-feature-editor",

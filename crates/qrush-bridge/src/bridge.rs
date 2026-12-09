@@ -8,7 +8,7 @@
 //! Phase 0 proves the path with a synthetic producer; Phase 1 replaces it
 //! with the PTY/container adapters.
 
-use std::sync::OnceLock;
+use std::sync::RwLock;
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, bounded};
@@ -17,12 +17,16 @@ use qrush_core::events::DomainEvent;
 
 use crate::state::UiState;
 
-static EVENTS: OnceLock<Sender<DomainEvent>> = OnceLock::new();
+/// The current engine's event sender. Replaced on every `start`: a global
+/// `OnceLock` would keep the FIRST engine's sender, and events produced on
+/// later engines (the spike, every headless `open()`) would go to a dead
+/// channel. The drainer is per-engine; this sender must be too.
+static EVENTS: RwLock<Option<Sender<DomainEvent>>> = RwLock::new(None);
 
 /// Where infrastructure adapters publish events. `try_send` only: a full
 /// channel drops the event rather than stalling a producer.
-pub fn event_sender() -> Option<&'static Sender<DomainEvent>> {
-    EVENTS.get()
+pub fn event_sender() -> Option<Sender<DomainEvent>> {
+    EVENTS.read().ok().and_then(|guard| guard.clone())
 }
 
 /// Starts the bridge for one engine. Called from the root component, so
@@ -32,15 +36,18 @@ pub fn event_sender() -> Option<&'static Sender<DomainEvent>> {
 /// app's own owner.
 pub fn start(state: &UiState) {
     let ticks = state.bridge_ticks;
+    let spike_log = state.spike_log;
     let (tx, rx) = bounded::<DomainEvent>(256);
-    EVENTS.set(tx.clone()).ok();
+    if let Ok(mut guard) = EVENTS.write() {
+        *guard = Some(tx.clone());
+    }
     // Control event, emitted on the engine thread itself: separates
     // "the drainer runs" from "a background thread's event arrives".
     let _ = tx.try_send(DomainEvent::BuildProgress {
         line: "engine tick".to_string(),
     });
     spawn_producer(tx);
-    spawn_drainer(rx, ticks);
+    spawn_drainer(rx, ticks, spike_log);
 }
 
 /// Synthetic background producer: stands in for PTY/git/LSP work until the
@@ -58,14 +65,32 @@ fn spawn_producer(tx: Sender<DomainEvent>) {
 /// Engine-thread drainer: a `set_interval` callback coalesces whatever
 /// arrived and updates the signal once per frame. No async task needed:
 /// the engine owns the timer, the channel is only ever drained here.
-fn spawn_drainer(rx: Receiver<DomainEvent>, ticks: Signal<u64>) {
+fn spawn_drainer(rx: Receiver<DomainEvent>, ticks: Signal<u64>, spike_log: Signal<Vec<SharedString>>) {
     set_interval(Duration::from_millis(16), move || {
         let mut drained = 0u64;
-        while let Ok(_event) = rx.try_recv() {
+        while let Ok(event) = rx.try_recv() {
             drained += 1;
+            match event {
+                DomainEvent::BuildProgress { line } => push_log(&spike_log, line),
+                DomainEvent::ContainerReady { distro } => {
+                    push_log(&spike_log, format!("container ready: {distro}"))
+                }
+                _ => {}
+            }
         }
         if drained > 0 {
             ticks.set(ticks.get() + drained);
         }
     });
+}
+
+/// Append a line to the spike log projection (capped at 200 lines).
+fn push_log(spike_log: &Signal<Vec<SharedString>>, line: impl Into<SharedString>) {
+    let mut lines = spike_log.get();
+    lines.push(line.into());
+    if lines.len() > 200 {
+        let drop = lines.len() - 200;
+        lines.drain(0..drop);
+    }
+    spike_log.set(lines);
 }

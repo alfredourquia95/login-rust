@@ -65,6 +65,28 @@ libnsh.so ── primer arranque ──► filesDir/bin/uproot  (chmod 755)
 6. **Registrar resultado** en este documento y en memoria (`avance.md`):
    P1/P2/P3/P4 con valores reales y decisión **go / no-go / fallback proot**.
 
+## Resultados (2026-12-08)
+
+### Artefactos conseguidos (verificados con `file`)
+- `crates/qrush-infra-container/assets/uproot-aarch64` — ELF aarch64 estático, 590 KB (release `wahyuzero/uproot@latest`).
+- `crates/qrush-infra-container/assets/uproot-x86_64` — ELF x86_64 estático, 721 KB.
+- `alpine-aarch64.tar.gz` (3.97 MB) y `alpine-x86_64.tar.gz` (3.65 MB) — Alpine minirootfs **3.22.1**.
+- **Decisión:** los 4 assets se commitean (~9 MB) para que CI compile `include_bytes!` de forma reproducible sin descargas extra.
+
+### En host (Linux x86_64 de desarrollo)
+- **Bootstrap: OK** — el crate escribe el binario (chmod 755) y extrae el rootfs preservando symlinks (busybox presente). 4/4 tests unitarios.
+- **Exec: SIGILL** — el binario precompilado x86_64 muere con "Illegal instruction" en ESTA máquina (CPU del host sin las instrucciones con que se compiló). **No aplica al binario aarch64 de la tablet.** Por eso el test de integración real es en el dispositivo, no en host.
+
+### En la Helio G99 (pendiente de Alfredo)
+- [ ] P1: ¿exec del binario incluido en el APK? (pulsar "Run uProot spike" en Run & Debug y leer el log)
+- [ ] P2: ¿`QRUSH_OK` en pantalla?
+- [ ] P3: ¿work dir escribible (`/data/data/com.alfredourquia.qrush/uproot`)?
+- [ ] P4: ¿tiempo de bootstrap?
+
+### Nota de implementación
+- El spike vive en `qrush-app/src/spike.rs` (wiring); la UI es la sección Run & Debug del sidebar (`qrush-feature-explorer`), que solo invoca `state.run_spike` y muestra el log proyectado por el bridge. `Rc<UiState>` no es `Send`, así que el thread del spike usa solo el canal de eventos.
+- NSH no expone `filesDir` público; el spike usa `/data/data/<pkg>` (producción: JNI).
+
 ## Criterios de aceptación
 
 - **Go:** `QRUSH_OK` visible en la app en la tablet (P2) y bootstrap < ~10s.

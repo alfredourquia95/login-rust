@@ -6,6 +6,7 @@
 
 mod registry;
 mod shell;
+mod spike;
 
 use nsh_core::prelude::*;
 
@@ -21,7 +22,8 @@ fn native(registry: &mut Registry) {
 
 #[component]
 pub fn App() -> impl IntoElement {
-    let state = qrush_bridge::state::UiState::new();
+    let mut state = qrush_bridge::state::UiState::new();
+    state.run_spike = spike::runner();
     qrush_bridge::bridge::start(&state);
     shell::ide_shell(state, registry::panels())
 }

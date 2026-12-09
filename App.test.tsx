@@ -37,3 +37,13 @@ test("opening a file shows its breadcrumbs", async () => {
   await app.press("text:lib.rs");
   await app.waitFor("text:crates  >  qrush-core  >  src  >  lib.rs");
 });
+
+test("uProot spike bootstraps and reports through the bridge", async () => {
+  const app = await open(".", TABLET);
+  // The spike button lives in the Run & Debug section of the sidebar.
+  await app.press("label:Run and debug");
+  await app.press("label:Run uProot spike");
+  // On the host the prebuilt uProot binary SIGILLs on exec, but bootstrap
+  // (write binary + extract rootfs) succeeds and is reported on the log.
+  await app.waitFor("text:bootstrap: OK");
+}, 20000);

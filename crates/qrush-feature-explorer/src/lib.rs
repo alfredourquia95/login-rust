@@ -1,7 +1,7 @@
 //! Sidebar: the section selected in the activity bar. The explorer is a
 //! real `Tree`; search/git/debug are stubs for their phases.
 
-use nsh_base::{SelectValue, TreeEntry, TreeItem, input, tree};
+use nsh_base::{SelectValue, TreeEntry, TreeItem, button, input, tree};
 use nsh_core::prelude::*;
 
 use qrush_bridge::demo::FileNode;
@@ -100,8 +100,50 @@ pub fn side_bar(state: &Shared) -> impl IntoElement {
             Activity::Explorer => explorer_tree(&st).into_element(),
             Activity::Search => search_section(&st).into_element(),
             Activity::Git => empty_state("Git status arrives with VcsPort (Phase 2)").into_element(),
-            Activity::Debug => empty_state("Run and debug arrive with the container (Phase 1)").into_element(),
+            Activity::Debug => debug_section(&st).into_element(),
         }))
+}
+
+/// Run & Debug section: the uProot spike button and its live log. The
+/// view only invokes `state.run_spike` and renders the projected log.
+fn debug_section(state: &Shared) -> impl IntoElement {
+    let st = state.clone();
+    let spike_log = state.spike_log;
+
+    view()
+        .flex_1()
+        .flex_col()
+        .child(
+            view().p_2().child(
+                button()
+                    .on_press(move || (st.run_spike)(&st))
+                    .accessibility_label("Run uProot spike")
+                    .h_10()
+                    .px_3()
+                    .rounded_md()
+                    .bg(|| tokens::primary())
+                    .child(
+                        text("Run uProot spike")
+                            .text_sm()
+                            .text_color(|| tokens::primary_foreground()),
+                    ),
+            ),
+        )
+        .child(
+            scroll().flex_1().child(dynamic(move || {
+                let lines = spike_log.get();
+                view()
+                    .flex_col()
+                    .p_2()
+                    .gap_1()
+                    .children(lines.into_iter().map(|line| {
+                        text(line)
+                            .text_xs()
+                            .text_color(|| tokens::foreground())
+                            .into_element()
+                    }))
+            })),
+        )
 }
 
 /// The shell-facing panel: implements the `Panel` contract so the shell
