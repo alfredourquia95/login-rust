@@ -7,6 +7,8 @@ use std::sync::Arc;
 use qrush_bridge::{UiState, bridge::event_sender};
 use qrush_core::events::DomainEvent;
 use qrush_infra_pty::{PortablePtyAdapter, ShellSpec};
+#[cfg(target_os = "android")]
+use qrush_infra_container::UprootContainer;
 
 use crate::spike;
 
@@ -41,8 +43,6 @@ pub fn wire(state: &mut UiState) {
 /// the embedded Alpine is the offline fallback.
 #[cfg(target_os = "android")]
 fn bootstrap_container() {
-    use qrush_core::ports::ContainerPort;
-
     let dir = spike::work_dir().join("ubuntu");
     let progress = |downloaded: u64, total: Option<u64>| {
         if let Some(tx) = event_sender() {
@@ -53,7 +53,8 @@ fn bootstrap_container() {
     };
     match qrush_infra_distro::ensure_ubuntu_rootfs(
         &dir,
-        qrush_infra_distro::UbuntuArch::current(),
+        qrush_infra_distro::UbuntuArch::current()
+            .unwrap_or(qrush_infra_distro::UbuntuArch::Arm64),
         progress,
     ) {
         Ok(_) => {

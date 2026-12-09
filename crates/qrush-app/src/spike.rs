@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use qrush_bridge::{Shared, bridge::event_sender};
-use qrush_core::{events::DomainEvent, ports::ContainerPort};
+use qrush_core::events::DomainEvent;
 use qrush_infra_container::UprootContainer;
 
 /// The command the view calls. Returns immediately; the spike runs in the
