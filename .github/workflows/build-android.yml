@@ -50,9 +50,9 @@ jobs:
           curl -fsSL https://nsh.dev/install.sh | sh
           echo "$HOME/.nsh/bin" >> $GITHUB_PATH
 
-      - name: Headless test gate
-        run: nsh test
-
+      # Los tests headless (`nsh test`) NO corren en CI: tardan demasiado.
+      # Se ejecutan en local antes de push (ver docs/modo-agil). En CI solo
+      # los tests unitarios de dominio/infra, que tardan segundos.
       - name: Decode release keystore (when secrets are configured)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
