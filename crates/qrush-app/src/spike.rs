@@ -26,7 +26,7 @@ pub fn runner() -> Rc<dyn Fn(&Shared)> {
 /// (exec from the sdcard is blocked); NSH does not expose filesDir
 /// publicly, so we use the well-known package path (verified writable) —
 /// production will resolve it through JNI.
-fn work_dir() -> PathBuf {
+pub fn work_dir() -> PathBuf {
     #[cfg(target_os = "android")]
     {
         const PKG: &str = "com.alfredourquia.qrush";

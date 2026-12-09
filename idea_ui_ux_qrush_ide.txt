@@ -1,0 +1,1234 @@
+// ============================================================================
+// Forja — IDE AMOLED (VS Code Híbrido)
+// Especificación visual 100% completa en Slint 1.x (referencia de code.html)
+// ============================================================================
+
+export global ForjaTokens {
+    // Superficies AMOLED & Glassmorphism
+    out property &lt;color&gt; bg-canvas: #000000;
+    out property &lt;color&gt; obsidian: #031427;
+    out property &lt;color&gt; glass-bar-bg: #050608e0;
+    out property &lt;color&gt; panel-bg: #07080bdb;
+    out property &lt;color&gt; panel-focused-bg: #0b0d11eb;
+    out property &lt;color&gt; glass-sub-bg: #ffffff08;
+    out property &lt;color&gt; glass-border: #ffffff14;
+    out property &lt;color&gt; glass-border-subtle: #ffffff0f;
+
+    // Acentos Semánticos
+    out property <color> sage: #20c0ab;
+    out property <color> sage-light: #5eead4;
+    out property <color> sage-tint: #b5fff0;
+    out property <color> teal: #3e9ac1;
+    out property <color> teal-light: #7bd1fa;
+    out property <color> violet: #9587cc;
+    out property <color> violet-light: #d9ceff;
+    out property <color> amber-accent: #e2c799;
+    out property <color> error: #ffb2bb;
+    out property <color> warning: #fde68a;
+
+    // Texto y Contornos
+    out property <color> on-surface: #d3e4fe;
+    out property <color> on-surface-variant: #bbcac5;
+    out property <color> outline-variant: #3c4946;
+
+    // Tipografía
+    out property <string> font-display: "Space Grotesk";
+    out property <string> font-body: "Instrument Sans";
+    out property <string> font-code: "Space Mono";
+
+    // Escala y Cristal Dinámico
+    in-out property <length> code-size: 13px;
+    in-out property <length> ui-size: 13px;
+    in-out property <string> line-height-str: "1.65";
+    in-out property <int> glass-blur-px: 22;
+    in-out property <int> glass-alpha-pct: 56;
+    in-out property <string> mesh-preset: "aurora"; // "aurora" | "nebula" | "ocean" | "pure"
+}
+
+export global ForjaState {
+    // Postura y Layout Multi-Panel
+    in-out property &lt;string&gt; posture: "keyboard"; // "keyboard" | "touch"
+    in-out property &lt;int&gt; max-panels: 3;
+    in-out property &lt;bool&gt; sidebar-visible: true;
+    in-out property &lt;string&gt; sidebar-view: "explorer"; // "explorer" | "git" | "search" | "glass"
+    in-out property &lt;bool&gt; right-dock-visible: true;
+    in-out property &lt;string&gt; right-dock-tab: "terminal"; // "terminal" | "ubuntu" | "ai" | "settings"
+    in-out property &lt;bool&gt; dock-stacked-ai: false;
+    in-out property &lt;string&gt; terminal-layout: "half"; // "side" | "half" | "full"
+    in-out property &lt;string&gt; ubuntu-layout: "half"; // "half" | "full"
+    in-out property &lt;bool&gt; split-editor-open: false;
+    in-out property &lt;string&gt; focused-panel: "editor"; // "editor" | "editor-split" | "sidebar" | "right-dock"
+
+    // Dimensiones redimensionables
+    in-out property <length> sidebar-width: 208px;
+    in-out property <length> right-dock-width: 340px;
+    in-out property <length> split-editor-width: 320px;
+    in-out property <length> dock-stack-term-height: 280px;
+
+    // Estado del Explorador
+    in-out property <bool> exp-open-editors-expanded: true;
+    in-out property <bool> exp-core-expanded: true;
+    in-out property <bool> exp-ui-expanded: true;
+    in-out property <bool> exp-outline-expanded: true;
+    in-out property <bool> exp-timeline-expanded: true;
+
+    // Estado del Editor
+    in-out property <string> active-file: "src/posture.rs";
+    in-out property <string> secondary-file: "src/hid_bridge.rs";
+    in-out property <string> active-symbol: "fn sync_layout_density";
+    in-out property <string> branch-name: "main";
+    in-out property <string> cursor-pos: "Ln 1, Col 1";
+    in-out property <bool> file-dirty: false;
+    in-out property <bool> editor-find-open: false;
+    in-out property <bool> word-wrap: false;
+    in-out property <bool> show-line-numbers: true;
+    in-out property <int> tab-spaces: 4;
+    in-out property <string> cargo-profile: "dev";
+    in-out property <bool> flag-clippy: true;
+    in-out property <bool> flag-inlay: true;
+    in-out property <bool> flag-autosave: true;
+    in-out property <bool> flag-syncscroll: false;
+    in-out property <bool> e0382-fixed: false;
+
+    // Estado Terminal & OpenCode
+    in-out property <int> active-term-session: 1;
+    in-out property <bool> opencode-active: true;
+    in-out property <string> opencode-mode: "Build";
+    in-out property <string> opencode-model: "claude-3.7-sonnet";
+    in-out property <bool> term-broadcast: false;
+    in-out property <bool> term-search-open: false;
+
+    // Estado Ubuntu GNOME (proot)
+    in-out property <string> ubuntu-path: "~";
+    in-out property <string> ubuntu-view-mode: "grid"; // "grid" | "list"
+    in-out property <bool> ubuntu-show-hidden: false;
+    in-out property <bool> ubuntu-git-only: false;
+    in-out property <string> ubuntu-sort: "A-Z";
+    in-out property <bool> ubuntu-theme-popover-open: false;
+    in-out property <bool> ubuntu-ports-popover-open: false;
+    in-out property <bool> ubuntu-quicklook-open: false;
+    in-out property <string> ubuntu-accent: "amber";
+    in-out property <string> ubuntu-density: "cozy";
+    in-out property <string> ubuntu-selected: "Projects/";
+    in-out property <bool> ubuntu-context-menu-open: false;
+
+    // Overlays y Modales
+    in-out property <bool> command-palette-open: false;
+    in-out property <bool> settings-modal-open: false;
+    in-out property <bool> toast-visible: true;
+    in-out property <string> toast-message: "Workspace listo · 6 componentes activos";
+
+    // Callbacks hacia Backend Nativo (PTY, LSP, fs_proot, HID)
+    callback run-command(string);
+    callback select-file(string);
+    callback apply-e0382-fix();
+    callback save-active-file();
+    callback toggle-posture();
+    callback set-workspace-preset(int);
+    callback toggle-sidebar-view(string);
+    callback open-right-dock(string);
+    callback set-terminal-layout(string);
+    callback toggle-split-editor();
+    callback swap-split-editors();
+    callback send-ai-prompt(string);
+    callback ubuntu-navigate(string);
+    callback ubuntu-action(string);
+}
+
+// ============================================================================
+// COMPONENTES REUTILIZABLES
+// ============================================================================
+
+component GlassPanel inherits Rectangle {
+    in property &lt;bool&gt; focused: false;
+    in property &lt;color&gt; focus-color: ForjaTokens.sage-light;
+
+    background: root.focused ? ForjaTokens.panel-focused-bg : ForjaTokens.panel-bg;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.focused ? root.focus-color : ForjaTokens.glass-border;
+    drop-shadow-blur: root.focused ? 22px : 16px;
+    drop-shadow-color: root.focused ? root.focus-color.with-alpha(0.20) : #000000cc;
+
+    animate background, border-color { duration: 180ms; easing: ease-out; }
+}
+
+component GlassPill inherits Rectangle {
+    in property &lt;bool&gt; active: false;
+    in property &lt;color&gt; accent: ForjaTokens.sage-light;
+    callback clicked();
+
+    height: 24px;
+    border-radius: 999px;
+    background: root.active ? root.accent.with-alpha(0.20) : ForjaTokens.glass-sub-bg;
+    border-width: 1px;
+    border-color: root.active ? root.accent.with-alpha(0.45) : ForjaTokens.glass-border;
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component GlassChip inherits Rectangle {
+    in property &lt;bool&gt; active: false;
+    in property &lt;color&gt; accent: ForjaTokens.teal-light;
+    callback clicked();
+
+    height: 24px;
+    border-radius: 6px;
+    background: root.active ? root.accent.with-alpha(0.20) : ForjaTokens.glass-sub-bg;
+    border-width: 1px;
+    border-color: root.active ? root.accent.with-alpha(0.45) : ForjaTokens.glass-border;
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component ActivityBarBtn inherits Rectangle {
+    in property &lt;string&gt; glyph;
+    in property &lt;bool&gt; active: false;
+    in property &lt;color&gt; accent: ForjaTokens.teal-light;
+    in property &lt;string&gt; badge: "";
+    callback clicked();
+
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background: root.active ? root.accent.with-alpha(0.15) : transparent;
+
+    if root.active : Rectangle {
+        x: 0px; y: 6px; width: 2px; height: 24px; border-radius: 2px;
+        background: root.accent;
+    }
+
+    Text {
+        text: root.glyph;
+        color: root.active ? root.accent : ForjaTokens.on-surface-variant;
+        font-family: ForjaTokens.font-code;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.badge != "" : Rectangle {
+        x: parent.width - 14px; y: 2px; width: 14px; height: 14px; border-radius: 7px;
+        background: ForjaTokens.amber-accent;
+        Text {
+            text: root.badge; color: ForjaTokens.obsidian;
+            font-family: ForjaTokens.font-code; font-size: 9px; font-weight: 700;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+    }
+
+    TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component QuietResizer inherits Rectangle {
+    in property &lt;bool&gt; vertical: true;
+    callback dragged(length);
+
+    width: root.vertical ? 6px : 100%;
+    height: root.vertical ? 100% : 6px;
+    border-radius: 3px;
+    background: ta.has-hover || ta.pressed ? ForjaTokens.sage-light.with-alpha(0.30) : transparent;
+
+    ta := TouchArea {
+        property <length> start-pos;
+        mouse-cursor: root.vertical ? col-resize : row-resize;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                self.start-pos = root.vertical ? self.mouse-x : self.mouse-y;
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.dragged(root.vertical ? (self.mouse-x - self.start-pos) : (self.mouse-y - self.start-pos));
+            }
+        }
+    }
+}
+
+// ============================================================================
+// VENTANA PRINCIPAL: FORJA IDE
+// ============================================================================
+
+export component ForjaIDE inherits Window {
+    title: "Forja — IDE AMOLED (VS Code Híbrido)";
+    min-width: 1024px;
+    min-height: 700px;
+    preferred-width: 1440px;
+    preferred-height: 920px;
+    background: ForjaTokens.bg-canvas;
+
+    // 0. AMBIENT MULTI-COLOR DIFFUSED MESH BACKGROUND
+    if ForjaTokens.mesh-preset != "pure" : Rectangle {
+        width: 100%; height: 100%;
+        Rectangle {
+            width: 440px; height: 440px; x: -80px; y: -80px; border-radius: 220px;
+            background: (ForjaTokens.mesh-preset == "nebula" ? ForjaTokens.violet :
+                        ForjaTokens.mesh-preset == "ocean" ? ForjaTokens.teal : ForjaTokens.sage-light).with-alpha(0.08);
+        }
+        Rectangle {
+            width: 400px; height: 400px; x: parent.width - 300px; y: 90px; border-radius: 200px;
+            background: (ForjaTokens.mesh-preset == "nebula" ? ForjaTokens.teal-light :
+                        ForjaTokens.mesh-preset == "ocean" ? ForjaTokens.teal-light : ForjaTokens.violet-light).with-alpha(0.07);
+        }
+        Rectangle {
+            width: 420px; height: 380px; x: parent.width * 0.22; y: parent.height - 260px; border-radius: 200px;
+            background: (ForjaTokens.mesh-preset == "nebula" ? ForjaTokens.amber-accent : ForjaTokens.teal-light).with-alpha(0.07);
+        }
+        Rectangle {
+            width: 300px; height: 300px; x: parent.width * 0.65; y: parent.height - 280px; border-radius: 150px;
+            background: ForjaTokens.amber-accent.with-alpha(0.05);
+        }
+    }
+
+    VerticalLayout {
+        padding: 0px;
+        spacing: 0px;
+
+        // 1. TOP GLASS TITLE & COMMAND BAR
+        Rectangle {
+            height: 42px;
+            background: ForjaTokens.glass-bar-bg;
+            border-width: 1px;
+            border-color: ForjaTokens.glass-border;
+
+            HorizontalLayout {
+                padding-left: 12px; padding-right: 12px; spacing: 12px; alignment: space-between;
+
+                // Marca + Rama
+                HorizontalLayout {
+                    spacing: 8px;
+                    Rectangle {
+                        y: 9px; width: 24px; height: 24px; border-radius: 4px;
+                        background: ForjaTokens.sage.with-alpha(0.20);
+                        border-width: 1px; border-color: ForjaTokens.sage.with-alpha(0.45);
+                        Text { text: "F"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-display; font-size: 13px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    Text { text: "Forja"; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-display; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+                    GlassPill {
+                        y: 9px; width: 70px; accent: ForjaTokens.teal-light;
+                        clicked => { ForjaState.toggle-sidebar-view("git"); }
+                        Text { text: "⎇ " + ForjaState.branch-name; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+
+                // Command Palette Pill Central (⌘P)
+                Rectangle {
+                    y: 7px; height: 28px; min-width: 300px; max-width: 440px; border-radius: 6px;
+                    background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                    HorizontalLayout {
+                        padding-left: 10px; padding-right: 10px; alignment: space-between;
+                        Text { text: "🔍 forja-hid-runtime — Buscar archivo o comando"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-body; font-size: 12px; vertical-alignment: center; }
+                        Text { text: "⌘P"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                    }
+                    TouchArea { mouse-cursor: pointer; clicked => { ForjaState.command-palette-open = !ForjaState.command-palette-open; } }
+                }
+
+                // Presets (1 / 2 / 3/3) + Buscar (⌘F) + Compilar
+                HorizontalLayout {
+                    spacing: 8px;
+                    Rectangle {
+                        y: 8px; height: 26px; width: 104px; border-radius: 999px;
+                        background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                        HorizontalLayout {
+                            padding: 2px; spacing: 2px;
+                            GlassPill {
+                                height: 20px; active: !ForjaState.sidebar-visible && !ForjaState.right-dock-visible;
+                                clicked => { ForjaState.set-workspace-preset(1); }
+                                Text { text: "1"; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            GlassPill {
+                                height: 20px; active: !ForjaState.sidebar-visible && ForjaState.right-dock-visible;
+                                clicked => { ForjaState.set-workspace-preset(2); }
+                                Text { text: "2"; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            GlassPill {
+                                height: 20px; active: ForjaState.sidebar-visible && ForjaState.right-dock-visible;
+                                clicked => { ForjaState.set-workspace-preset(3); }
+                                Text { text: "3/3"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                        }
+                    }
+
+                    GlassChip {
+                        y: 8px; width: 46px; active: ForjaState.editor-find-open; accent: ForjaTokens.teal-light;
+                        clicked => { ForjaState.editor-find-open = !ForjaState.editor-find-open; }
+                        Text { text: "⌘F"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-body; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+
+                    Rectangle {
+                        y: 7px; height: 28px; width: 96px; border-radius: 6px;
+                        background: ForjaTokens.sage.with-alpha(0.25); border-width: 1px; border-color: ForjaTokens.sage.with-alpha(0.55);
+                        Text { text: "▶ Compilar"; color: ForjaTokens.sage-tint; font-family: ForjaTokens.font-body; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                        TouchArea { mouse-cursor: pointer; clicked => { ForjaState.run-command("cargo run --release"); } }
+                    }
+                }
+            }
+        }
+
+        // 2. FULL-SCREEN MODULAR WORKSPACE ROW
+        HorizontalLayout {
+            padding: 6px; spacing: 0px; vertical-stretch: 1;
+
+            // 2A. LEFT ACTIVITY BAR (44px)
+            Rectangle {
+                width: 44px; border-radius: 8px;
+                background: ForjaTokens.glass-bar-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+
+                VerticalLayout {
+                    padding-top: 8px; padding-bottom: 8px; alignment: space-between;
+                    VerticalLayout {
+                        spacing: 6px;
+                        ActivityBarBtn { glyph: "📁"; accent: ForjaTokens.teal-light; active: ForjaState.sidebar-visible && ForjaState.sidebar-view == "explorer"; clicked => { ForjaState.toggle-sidebar-view("explorer"); } }
+                        ActivityBarBtn { glyph: "🐧"; accent: ForjaTokens.amber-accent; active: ForjaState.right-dock-visible && ForjaState.right-dock-tab == "ubuntu"; clicked => { ForjaState.open-right-dock("ubuntu"); } }
+                        ActivityBarBtn { glyph: "🔍"; accent: ForjaTokens.teal-light; active: ForjaState.sidebar-visible && ForjaState.sidebar-view == "search"; clicked => { ForjaState.toggle-sidebar-view("search"); } }
+                        ActivityBarBtn { glyph: "⎇"; accent: ForjaTokens.amber-accent; badge: "2"; active: ForjaState.sidebar-visible && ForjaState.sidebar-view == "git"; clicked => { ForjaState.toggle-sidebar-view("git"); } }
+                    }
+                    VerticalLayout {
+                        spacing: 6px;
+                        ActivityBarBtn { glyph: ">_"; accent: ForjaTokens.teal-light; active: ForjaState.right-dock-visible && ForjaState.right-dock-tab == "terminal"; clicked => { ForjaState.open-right-dock("terminal"); } }
+                        ActivityBarBtn { glyph: "✦"; accent: ForjaTokens.violet-light; active: ForjaState.right-dock-visible && ForjaState.right-dock-tab == "ai"; clicked => { ForjaState.open-right-dock("ai"); } }
+                        ActivityBarBtn { glyph: "⚙"; accent: ForjaTokens.sage-light; active: ForjaState.right-dock-visible && ForjaState.right-dock-tab == "settings"; clicked => { ForjaState.open-right-dock("settings"); } }
+                    }
+                }
+            }
+
+            Rectangle { width: 6px; }
+
+            // 2B. LEFT RESIZABLE SIDEBAR (#explorer-rail: Explorador / Git / AST / Glass)
+            if ForjaState.sidebar-visible && ForjaState.posture == "keyboard" : GlassPanel {
+                width: ForjaState.sidebar-width;
+                focused: ForjaState.focused-panel == "sidebar";
+                focus-color: ForjaTokens.teal-light;
+
+                TouchArea { clicked => { ForjaState.focused-panel = "sidebar"; } }
+
+                // Vista 1: Explorador Pro (Acordeones + Filtro + AST + Timeline)
+                if ForjaState.sidebar-view == "explorer" : VerticalLayout {
+                    padding: 0px; spacing: 0px;
+
+                    // Header Explorador + Acciones
+                    Rectangle {
+                        height: 30px; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                        HorizontalLayout {
+                            padding-left: 10px; padding-right: 6px; alignment: space-between;
+                            Text { text: "EXPLORADOR"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-body; font-size: 11px; font-weight: 600; vertical-alignment: center; }
+                            HorizontalLayout {
+                                spacing: 4px;
+                                GlassChip { y: 3px; width: 22px; clicked => { ForjaState.run-command("touch src/new_module.rs"); } Text { text: "+📄"; font-size: 10px; color: ForjaTokens.sage-light; horizontal-alignment: center; vertical-alignment: center; } }
+                                GlassChip { y: 3px; width: 22px; clicked => { ForjaState.run-command("mkdir -p crates/forja-new"); } Text { text: "+📁"; font-size: 10px; color: ForjaTokens.teal-light; horizontal-alignment: center; vertical-alignment: center; } }
+                                GlassChip {
+                                    y: 3px; width: 22px;
+                                    clicked => { ForjaState.exp-core-expanded = false; ForjaState.exp-ui-expanded = false; }
+                                    Text { text: "⊟"; font-size: 11px; color: ForjaTokens.on-surface-variant; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                            }
+                        }
+                    }
+
+                    // Filtro en tiempo real
+                    Rectangle {
+                        height: 28px; background: #00000040; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                        HorizontalLayout {
+                            padding-left: 8px; padding-right: 8px; spacing: 6px;
+                            Text { text: "⌕"; color: ForjaTokens.on-surface-variant; font-size: 12px; vertical-alignment: center; }
+                            TextInput { text: "Filtrar archivos..."; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                        }
+                    }
+
+                    // Cuerpo de Acordeones
+                    VerticalLayout {
+                        padding: 6px; spacing: 6px; vertical-stretch: 1;
+
+                        // Acordeón 1: Editores Abiertos
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text { text: (ForjaState.exp-open-editors-expanded ? "▾ " : "▸ ") + "EDITORES ABIERTOS"; color: ForjaTokens.on-surface-variant; font-size: 10px; font-weight: 600; }
+                            Text { text: "2"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; }
+                        }
+                        if ForjaState.exp-open-editors-expanded : VerticalLayout {
+                            spacing: 2px;
+                            for f in ["posture.rs", "hid_bridge.rs"] : Rectangle {
+                                height: 22px; border-radius: 4px;
+                                background: f == "posture.rs" ? ForjaTokens.sage.with-alpha(0.15) : transparent;
+                                HorizontalLayout {
+                                    padding-left: 6px; padding-right: 6px; alignment: space-between;
+                                    Text { text: "• " + f; color: f == "posture.rs" ? ForjaTokens.sage-light : ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                                    Text { text: f == "posture.rs" ? "1" : "M"; color: f == "posture.rs" ? ForjaTokens.error : ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 10px; vertical-alignment: center; }
+                                }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: ForjaTokens.glass-border-subtle; }
+
+                        // Acordeón 2: Workspace Tree
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text { text: "forja-hid-runtime"; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-code; font-size: 11px; font-weight: 700; }
+                            Text { text: "3 crates"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; }
+                        }
+                        VerticalLayout {
+                            spacing: 2px;
+                            for file in ["src/posture.rs", "src/shell_stream.rs", "src/hid_bridge.rs", "src/amoled.rs", "src/split_grid.rs", "tests/hid_posture.rs", "Cargo.toml"] : Rectangle {
+                                height: 22px; border-radius: 4px;
+                                background: ForjaState.active-file == file ? ForjaTokens.sage.with-alpha(0.16) : transparent;
+                                HorizontalLayout {
+                                    padding-left: 8px; padding-right: 6px; alignment: space-between;
+                                    Text { text: file; color: ForjaState.active-file == file ? ForjaTokens.sage-light : ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                                    if file == "src/posture.rs" : Text { text: ForjaState.e0382-fixed ? "M" : "M 1"; color: ForjaState.e0382-fixed ? ForjaTokens.amber-accent : ForjaTokens.error; font-family: ForjaTokens.font-code; font-size: 10px; vertical-alignment: center; }
+                                }
+                                TouchArea { mouse-cursor: pointer; clicked => { ForjaState.select-file(file); } }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: ForjaTokens.glass-border-subtle; }
+
+                        // Acordeón 3: Esquema AST
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text { text: "▾ ESQUEMA (AST)"; color: ForjaTokens.on-surface-variant; font-size: 10px; font-weight: 600; }
+                            Text { text: "3"; color: ForjaTokens.violet-light; font-family: ForjaTokens.font-code; font-size: 10px; }
+                        }
+                        VerticalLayout {
+                            spacing: 2px;
+                            HorizontalLayout { padding-left: 6px; padding-right: 6px; alignment: space-between; Text { text: "E HardwarePosture"; color: ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 11px; } Text { text: "L4"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                            HorizontalLayout { padding-left: 6px; padding-right: 6px; alignment: space-between; Text { text: "ƒ sync_layout_density"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; } Text { text: "L9"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                            HorizontalLayout { padding-left: 6px; padding-right: 6px; alignment: space-between; Text { text: "ƒ test_touch_morph"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; } Text { text: "L17"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                        }
+
+                        Rectangle { height: 1px; background: ForjaTokens.glass-border-subtle; }
+
+                        // Acordeón 4: Timeline
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text { text: "▾ TIMELINE"; color: ForjaTokens.on-surface-variant; font-size: 10px; font-weight: 600; }
+                            Text { text: "Git"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; }
+                        }
+                        VerticalLayout {
+                            spacing: 2px;
+                            HorizontalLayout { padding-left: 6px; padding-right: 6px; alignment: space-between; Text { text: "a4f9c21 · &state"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; } Text { text: "12m"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                            HorizontalLayout { padding-left: 6px; padding-right: 6px; alignment: space-between; Text { text: "9c12e08 · thumb_arc"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 11px; } Text { text: "2h"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                        }
+                    }
+                }
+
+                // Vista 2: Control Git & Ramas
+                if ForjaState.sidebar-view == "git" : VerticalLayout {
+                    padding: 8px; spacing: 8px;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text { text: "CONTROL GIT"; color: ForjaTokens.on-surface-variant; font-size: 11px; font-weight: 600; }
+                        Text { text: "↻ Sync"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; }
+                    }
+                    Rectangle {
+                        height: 28px; border-radius: 4px; background: #00000050; border-width: 1px; border-color: ForjaTokens.glass-border;
+                        TextInput { x: 8px; text: "feat(posture): paneles redimensionables"; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-body; font-size: 11px; vertical-alignment: center; }
+                    }
+                    GlassChip {
+                        height: 28px; active: true; accent: ForjaTokens.sage-light;
+                        clicked => { ForjaState.run-command("git commit && git push"); }
+                        Text { text: "✓ Commit & Push"; color: ForjaTokens.sage-tint; font-family: ForjaTokens.font-body; font-size: 11px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    Text { text: "CAMBIOS (2)"; color: ForjaTokens.on-surface-variant; font-size: 10px; font-weight: 600; }
+                    for chg in ["src/posture.rs", "src/hid_bridge.rs"] : Rectangle {
+                        height: 26px; border-radius: 4px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                        HorizontalLayout {
+                            padding-left: 8px; padding-right: 8px; alignment: space-between;
+                            Text { text: "M  " + chg; color: ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                            Text { text: "+"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 12px; vertical-alignment: center; }
+                        }
+                    }
+                    Text { text: "GESTOR DE RAMAS"; color: ForjaTokens.on-surface-variant; font-size: 10px; font-weight: 600; }
+                    for br in ["main (activa)", "feat/touch-arc (↑2)", "fix/hid-borrow (1d)"] : Rectangle {
+                        height: 24px; border-radius: 4px;
+                        background: br == "main (activa)" ? ForjaTokens.teal.with-alpha(0.20) : transparent;
+                        Text { x: 8px; text: "⎇ " + br; color: br == "main (activa)" ? ForjaTokens.teal-light : ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    Text { text: "• a4f9c21 · feat: posture (Ana R.)"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; }
+                }
+
+                // Vista 3: Búsqueda AST
+                if ForjaState.sidebar-view == "search" : VerticalLayout {
+                    padding: 8px; spacing: 8px;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text { text: "BÚSQUEDA AST"; color: ForjaTokens.on-surface-variant; font-size: 11px; font-weight: 600; }
+                        Text { text: "rust-analyzer"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; }
+                    }
+                    Rectangle {
+                        height: 28px; border-radius: 4px; background: #00000050; border-width: 1px; border-color: ForjaTokens.glass-border;
+                        TextInput { x: 8px; text: "Buscar símbolo o trait..."; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                    }
+                    for sym in ["enum HardwarePosture :10", "fn sync_layout_density :15", "fn test_touch_morph :24"] : Rectangle {
+                        height: 28px; border-radius: 4px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                        Text { x: 8px; text: sym; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    Text { text: "3 símbolos indexados en src/posture.rs"; color: ForjaTokens.on-surface-variant; font-size: 11px; }
+                }
+
+                // Vista 4: Tema Glass & Blur Studio
+                if ForjaState.sidebar-view == "glass" : VerticalLayout {
+                    padding: 8px; spacing: 8px;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text { text: "TEMA GLASS & BLUR"; color: ForjaTokens.teal-light; font-size: 11px; font-weight: 600; }
+                        Text { text: "en vivo"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; }
+                    }
+                    Text { text: "Desenfoque (Blur)"; color: ForjaTokens.on-surface-variant; font-size: 11px; }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        GlassChip { active: ForjaTokens.glass-blur-px == 10; clicked => { ForjaTokens.glass-blur-px = 10; } Text { text: "10px"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+                        GlassChip { active: ForjaTokens.glass-blur-px == 22; clicked => { ForjaTokens.glass-blur-px = 22; } Text { text: "22px"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+                        GlassChip { active: ForjaTokens.glass-blur-px == 36; clicked => { ForjaTokens.glass-blur-px = 36; } Text { text: "36px"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+                    }
+                    Text { text: "Opacidad del Cristal"; color: ForjaTokens.on-surface-variant; font-size: 11px; }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        GlassChip { active: ForjaTokens.glass-alpha-pct == 42; accent: ForjaTokens.sage-light; clicked => { ForjaTokens.glass-alpha-pct = 42; } Text { text: "42%"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+                        GlassChip { active: ForjaTokens.glass-alpha-pct == 56; accent: ForjaTokens.sage-light; clicked => { ForjaTokens.glass-alpha-pct = 56; } Text { text: "56%"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+                        GlassChip { active: ForjaTokens.glass-alpha-pct == 78; accent: ForjaTokens.sage-light; clicked => { ForjaTokens.glass-alpha-pct = 78; } Text { text: "78%"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+                    }
+                    Text { text: "Fondo Difuminado"; color: ForjaTokens.on-surface-variant; font-size: 11px; }
+                    for preset in [
+                        { id: "aurora", label: "Aurora Salvia" },
+                        { id: "nebula", label: "Nebulosa Violeta" },
+                        { id: "ocean", label: "Océano Profundo" },
+                        { id: "pure", label: "AMOLED Puro" }
+                    ] : GlassChip {
+                        height: 28px; active: ForjaTokens.mesh-preset == preset.id; accent: ForjaTokens.sage-light;
+                        clicked => { ForjaTokens.mesh-preset = preset.id; }
+                        Text { x: 8px; text: preset.label; color: ForjaTokens.on-surface; font-size: 11px; vertical-alignment: center; }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                }
+            }
+
+            if ForjaState.sidebar-visible && ForjaState.posture == "keyboard" : QuietResizer {
+                dragged(dx) => { ForjaState.sidebar-width = Math.clamp(ForjaState.sidebar-width + dx, 180px, 380px); }
+            }
+
+            // 2C. CENTER EDITOR PRINCIPAL (oculto cuando Terminal o Ubuntu están al 100%)
+            if !(ForjaState.right-dock-visible && ((ForjaState.right-dock-tab == "terminal" && ForjaState.terminal-layout == "full") || (ForjaState.right-dock-tab == "ubuntu" && ForjaState.ubuntu-layout == "full"))) : GlassPanel {
+                horizontal-stretch: 1;
+                focused: ForjaState.focused-panel == "editor";
+                focus-color: ForjaTokens.sage-light;
+
+                TouchArea { clicked => { ForjaState.focused-panel = "editor"; } }
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    // Tabs Bar + Acciones
+                    Rectangle {
+                        height: 36px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                        HorizontalLayout {
+                            padding-left: 8px; padding-right: 8px; alignment: space-between;
+                            HorizontalLayout {
+                                spacing: 2px;
+                                for tab in ["src/posture.rs", "src/hid_bridge.rs", "Cargo.toml"] : Rectangle {
+                                    width: 124px;
+                                    background: ForjaState.active-file == tab ? #ffffff0d : transparent;
+                                    border-width: ForjaState.active-file == tab ? 1px : 0px;
+                                    border-color: ForjaTokens.sage;
+                                    Text { text: tab; color: ForjaState.active-file == tab ? ForjaTokens.on-surface : ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { ForjaState.select-file(tab); } }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                if !ForjaState.e0382-fixed : GlassChip {
+                                    y: 6px; width: 110px; active: true; accent: ForjaTokens.sage-light;
+                                    clicked => { ForjaState.apply-e0382-fix(); }
+                                    Text { text: "✦ Aplicar &state"; color: ForjaTokens.sage-tint; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                GlassChip {
+                                    y: 6px; width: 70px; accent: ForjaTokens.sage-light;
+                                    clicked => { ForjaState.save-active-file(); }
+                                    Text { text: "💾 Guardar"; color: ForjaTokens.on-surface-variant; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                GlassChip {
+                                    y: 6px; width: 30px; active: ForjaState.split-editor-open; accent: ForjaTokens.teal-light;
+                                    clicked => { ForjaState.toggle-split-editor(); }
+                                    Text { text: "◫"; color: ForjaTokens.teal-light; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                            }
+                        }
+                    }
+
+                    // Breadcrumb Bar
+                    Rectangle {
+                        height: 24px; background: #ffffff04; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                        HorizontalLayout {
+                            padding-left: 12px; padding-right: 12px; alignment: space-between;
+                            Text { text: "forja-core › " + ForjaState.active-file + " › ƒ " + ForjaState.active-symbol; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                            Text { text: "Símbolos · ⌘P"; color: ForjaTokens.teal-light; font-size: 10px; vertical-alignment: center; }
+                        }
+                    }
+
+                    // CodeLens & Inline Git Blame
+                    Rectangle {
+                        height: 22px; background: #ffffff03; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                        HorizontalLayout {
+                            padding-left: 12px; padding-right: 12px; alignment: space-between;
+                            Text { text: "2 referencias  ·  ▶ Ejecutar test"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; vertical-alignment: center; }
+                            Text { text: "Ana R. · hace 18m · a4f9c21"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; vertical-alignment: center; }
+                        }
+                    }
+
+                    // Canvas de Código + Barra Buscar Flotante (⌘F) + Gutter + Minimapa
+                    Rectangle {
+                        vertical-stretch: 1;
+                        HorizontalLayout {
+                            if ForjaState.show-line-numbers : Rectangle {
+                                width: 42px; background: #ffffff03; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                                VerticalLayout {
+                                    padding-top: 10px; padding-right: 8px; spacing: 3px;
+                                    for ln in ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15"] : Text {
+                                        text: ln;
+                                        color: (ln == "14" && !ForjaState.e0382-fixed) ? ForjaTokens.error : ForjaTokens.on-surface-variant;
+                                        font-family: ForjaTokens.font-code; font-size: ForjaTokens.code-size; horizontal-alignment: right;
+                                    }
+                                }
+                            }
+
+                            TextEdit {
+                                horizontal-stretch: 1;
+                                font-size: ForjaTokens.code-size;
+                                text: "use crate::hid::{KeyMap, PostureState};\nuse crate::telemetry::log_posture_telemetry;\n\npub enum HardwarePosture {\n    DockedKeyboard { layout: KeyMap },\n    HandheldTouch { thumb_arc: bool },\n}\n\npub fn sync_layout_density(state: PostureState) {\n    match state.hid_attached {\n        true => apply_compact_grid(&state),\n        false => enable_thumb_dock(44),\n    }\n    " + (ForjaState.e0382-fixed ? "log_posture_telemetry(&state); // OK" : "log_posture_telemetry(state); // error[E0382]") + "\n}";
+                            }
+
+                            // Minimapa interactivo
+                            Rectangle {
+                                width: 22px; background: #ffffff04; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                                VerticalLayout {
+                                    padding: 4px; spacing: 4px;
+                                    Rectangle { height: 4px; border-radius: 2px; background: ForjaTokens.violet.with-alpha(0.45); }
+                                    Rectangle { height: 4px; border-radius: 2px; background: ForjaTokens.amber-accent.with-alpha(0.45); }
+                                    Rectangle { height: 4px; border-radius: 2px; background: ForjaTokens.sage.with-alpha(0.45); }
+                                    if !ForjaState.e0382-fixed : Rectangle { height: 6px; border-radius: 2px; background: ForjaTokens.error; }
+                                    Rectangle { height: 4px; border-radius: 2px; background: ForjaTokens.teal.with-alpha(0.45); }
+                                }
+                            }
+                        }
+
+                        // Barra Flotante Buscar en Archivo (⌘F)
+                        if ForjaState.editor-find-open : Rectangle {
+                            x: parent.width - 260px; y: 8px; width: 226px; height: 32px; border-radius: 6px;
+                            background: ForjaTokens.panel-focused-bg; border-width: 1px; border-color: ForjaTokens.teal-light;
+                            HorizontalLayout {
+                                padding-left: 8px; padding-right: 6px; spacing: 6px;
+                                TextInput { horizontal-stretch: 1; text: "Buscar en archivo..."; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                                Text { text: "0/0"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; vertical-alignment: center; }
+                                TouchArea { width: 16px; clicked => { ForjaState.editor-find-open = false; } Text { text: "✕"; color: ForjaTokens.on-surface-variant; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+                            }
+                        }
+                    }
+
+                    // Tira de Operadores Rápidos + Modo 44px
+                    Rectangle {
+                        height: 32px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                        HorizontalLayout {
+                            padding-left: 8px; padding-right: 8px; alignment: space-between;
+                            HorizontalLayout {
+                                spacing: 4px;
+                                Text { text: "Operadores:"; color: ForjaTokens.on-surface-variant; font-size: 11px; vertical-alignment: center; }
+                                for sym in ["&", "->", "::", "=>", "{ }"] : GlassChip {
+                                    y: 4px; width: 34px;
+                                    Text { text: sym; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                            }
+                            GlassChip {
+                                y: 4px; width: 88px; active: ForjaState.posture == "touch"; accent: ForjaTokens.amber-accent;
+                                clicked => { ForjaState.toggle-posture(); }
+                                Text { text: "Modo 44px"; color: ForjaTokens.amber-accent; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2D. EDITOR SECUNDARIO DIVIDIDO (Split)
+            if ForjaState.split-editor-open : QuietResizer {
+                dragged(dx) => { ForjaState.split-editor-width = Math.clamp(ForjaState.split-editor-width - dx, 240px, 620px); }
+            }
+            if ForjaState.split-editor-open : GlassPanel {
+                width: ForjaState.split-editor-width;
+                focused: ForjaState.focused-panel == "editor-split";
+                focus-color: ForjaTokens.teal-light;
+                TouchArea { clicked => { ForjaState.focused-panel = "editor-split"; } }
+
+                VerticalLayout {
+                    spacing: 0px;
+                    Rectangle {
+                        height: 34px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                        HorizontalLayout {
+                            padding-left: 8px; padding-right: 8px; alignment: space-between;
+                            Text { text: "⟨⟩ " + ForjaState.secondary-file; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                            HorizontalLayout {
+                                spacing: 4px;
+                                GlassChip { y: 5px; width: 26px; clicked => { ForjaState.swap-split-editors(); } Text { text: "⇄"; color: ForjaTokens.teal-light; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; } }
+                                GlassChip { y: 5px; width: 24px; clicked => { ForjaState.toggle-split-editor(); } Text { text: "✕"; color: ForjaTokens.on-surface-variant; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+                            }
+                        }
+                    }
+                    TextEdit {
+                        vertical-stretch: 1; font-size: ForjaTokens.code-size;
+                        text: "use crate::hid::PostureState;\n\npub struct HidBridge;\n\nimpl HidBridge {\n    pub fn compact(state: &PostureState) -> u16 {\n        if state.hid_attached { 12 } else { 44 }\n    }\n}";
+                    }
+                }
+            }
+
+            if ForjaState.right-dock-visible && !(ForjaState.right-dock-tab == "terminal" && ForjaState.terminal-layout == "full") && !(ForjaState.right-dock-tab == "ubuntu" && ForjaState.ubuntu-layout == "full") : QuietResizer {
+                dragged(dx) => { ForjaState.right-dock-width = Math.clamp(ForjaState.right-dock-width - dx, 260px, 960px); }
+            }
+
+            // 2E. UNIFIED SMART RIGHT DOCK (Terminal / OpenCode / Ubuntu GNOME / Forja IA / Ajustes)
+            if ForjaState.right-dock-visible : GlassPanel {
+                width: ((ForjaState.right-dock-tab == "terminal" && ForjaState.terminal-layout == "full") || (ForjaState.right-dock-tab == "ubuntu" && ForjaState.ubuntu-layout == "full")) ? 100% :
+                       ((ForjaState.right-dock-tab == "terminal" && ForjaState.terminal-layout == "half") || (ForjaState.right-dock-tab == "ubuntu" && ForjaState.ubuntu-layout == "half")) ? 45% : ForjaState.right-dock-width;
+                focused: ForjaState.focused-panel == "right-dock";
+                focus-color: ForjaState.right-dock-tab == "ai" ? ForjaTokens.violet-light :
+                             ForjaState.right-dock-tab == "settings" ? ForjaTokens.sage-light :
+                             ForjaState.right-dock-tab == "ubuntu" ? ForjaTokens.amber-accent : ForjaTokens.teal-light;
+
+                TouchArea { clicked => { ForjaState.focused-panel = "right-dock"; } }
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    // VISTA 1: TERMINAL & OPENCODE (puede apilarse con Forja IA)
+                    if ForjaState.right-dock-tab == "terminal" : VerticalLayout {
+                        height: ForjaState.dock-stacked-ai ? ForjaState.dock-stack-term-height : 100%;
+                        spacing: 0px;
+
+                        // Header Terminal
+                        Rectangle {
+                            height: 34px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                            HorizontalLayout {
+                                padding-left: 8px; padding-right: 8px; alignment: space-between;
+                                Text { text: ">_ Terminal · nu #" + ForjaState.active-term-session; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-display; font-size: 13px; font-weight: 600; vertical-alignment: center; }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    GlassChip { y: 5px; width: 68px; active: ForjaState.dock-stacked-ai; accent: ForjaTokens.violet-light; clicked => { ForjaState.dock-stacked-ai = !ForjaState.dock-stacked-ai; } Text { text: "Apilar IA"; color: ForjaTokens.violet-light; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 5px; width: 44px; active: ForjaState.terminal-layout == "side"; clicked => { ForjaState.set-terminal-layout("side"); } Text { text: "Lat"; color: ForjaTokens.teal-light; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 5px; width: 38px; active: ForjaState.terminal-layout == "half"; clicked => { ForjaState.set-terminal-layout("half"); } Text { text: "50%"; color: ForjaTokens.teal-light; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 5px; width: 42px; active: ForjaState.terminal-layout == "full"; clicked => { ForjaState.set-terminal-layout("full"); } Text { text: "100%"; color: ForjaTokens.teal-light; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 5px; width: 22px; clicked => { ForjaState.right-dock-visible = false; } Text { text: "✕"; color: ForjaTokens.on-surface-variant; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                }
+                            }
+                        }
+
+                        // Multi-Session Bar
+                        Rectangle {
+                            height: 28px; background: #ffffff05; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                            HorizontalLayout {
+                                padding-left: 8px; padding-right: 8px; alignment: space-between;
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    GlassChip { y: 2px; width: 104px; active: ForjaState.active-term-session == 1; clicked => { ForjaState.active-term-session = 1; } Text { text: "• nu #1 · opencode"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 2px; width: 86px; active: ForjaState.active-term-session == 2; clicked => { ForjaState.active-term-session = 2; } Text { text: "• nu #2 · hid"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                }
+                                GlassChip { y: 2px; width: 58px; active: true; accent: ForjaTokens.sage-light; Text { text: "+ Nueva"; color: ForjaTokens.sage-light; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                            }
+                        }
+
+                        // Terminal Toolbar
+                        Rectangle {
+                            height: 30px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                            HorizontalLayout {
+                                padding-left: 8px; padding-right: 8px; alignment: space-between;
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    GlassChip { y: 3px; width: 64px; active: ForjaState.opencode-active; accent: ForjaTokens.sage-light; clicked => { ForjaState.opencode-active = !ForjaState.opencode-active; } Text { text: "• opencode"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 3px; width: 44px; clicked => { ForjaState.run-command("cargo check --workspace"); } Text { text: "check"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 3px; width: 38px; clicked => { ForjaState.run-command("cargo test --lib hid"); } Text { text: "test"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 3px; width: 32px; clicked => { ForjaState.run-command("git status -s"); } Text { text: "git"; color: ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    GlassChip { y: 3px; width: 54px; active: true; accent: ForjaTokens.violet-light; Text { text: "✦ IA Cmd"; color: ForjaTokens.violet-light; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 3px; width: 36px; active: ForjaState.term-broadcast; clicked => { ForjaState.term-broadcast = !ForjaState.term-broadcast; } Text { text: "Sync"; color: ForjaTokens.on-surface-variant; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 3px; width: 24px; active: ForjaState.term-search-open; clicked => { ForjaState.term-search-open = !ForjaState.term-search-open; } Text { text: "🔍"; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                }
+                            }
+                        }
+
+                        // Canvas Terminal + OpenCode TUI + Bloque + Tarjeta E0382 + Prompt Inline
+                        Rectangle {
+                            vertical-stretch: 1; background: #000000bf;
+                            VerticalLayout {
+                                padding: 8px; spacing: 8px;
+
+                                if ForjaState.opencode-active : Rectangle {
+                                    height: 32px; border-radius: 6px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.sage-light.with-alpha(0.30);
+                                    HorizontalLayout {
+                                        padding-left: 8px; padding-right: 8px; alignment: space-between;
+                                        HorizontalLayout {
+                                            spacing: 6px;
+                                            Text { text: "opencode v0.2.14"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                                            GlassChip { y: 4px; width: 46px; active: true; accent: ForjaTokens.sage-light; clicked => { ForjaState.opencode-mode = ForjaState.opencode-mode == "Build" ? "Plan" : "Build"; } Text { text: ForjaState.opencode-mode; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                            GlassChip { y: 4px; width: 120px; active: true; accent: ForjaTokens.violet-light; Text { text: ForjaState.opencode-model; color: ForjaTokens.violet-light; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                        }
+                                        Text { text: "18.4k / 200k · $0.04"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; vertical-alignment: center; }
+                                    }
+                                }
+
+                                // Bloque simulado OpenCode
+                                Rectangle {
+                                    height: 92px; border-radius: 6px; background: #ffffff06; border-width: 1px; border-color: ForjaTokens.glass-border;
+                                    VerticalLayout {
+                                        padding: 6px; spacing: 4px;
+                                        HorizontalLayout { alignment: space-between; Text { text: "❯ Corrige E0382 en src/posture.rs y corre tests"; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-code; font-size: 11px; } Text { text: "0.9s"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                                        HorizontalLayout { alignment: space-between; Text { text: "● Read src/posture.rs (1–21)"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; } Text { text: "✓ 21 líneas"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                                        HorizontalLayout { alignment: space-between; Text { text: "● Edit src/posture.rs:14 (-state / +&state)"; color: ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 11px; } Text { text: "4 passed"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                                    }
+                                }
+
+                                // Tarjeta Diagnóstico E0382
+                                Rectangle {
+                                    height: 68px; border-radius: 8px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaState.e0382-fixed ? ForjaTokens.sage.with-alpha(0.45) : ForjaTokens.error.with-alpha(0.40);
+                                    VerticalLayout {
+                                        padding: 8px; spacing: 4px;
+                                        HorizontalLayout {
+                                            alignment: space-between;
+                                            Text { text: ForjaState.e0382-fixed ? "Compilación limpia · 0.84s" : "error[E0382] · src/posture.rs:14"; color: ForjaState.e0382-fixed ? ForjaTokens.sage-light : ForjaTokens.error; font-family: ForjaTokens.font-display; font-size: 13px; font-weight: 600; }
+                                            if !ForjaState.e0382-fixed : GlassChip { width: 108px; active: true; accent: ForjaTokens.sage-light; clicked => { ForjaState.apply-e0382-fix(); } Text { text: "Aplicar &state · ⌘."; color: ForjaTokens.sage-tint; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                        }
+                                        Text { text: ForjaState.e0382-fixed ? "Corrección aplicada en src/posture.rs:14." : "- log_posture_telemetry(state);   |   + log_posture_telemetry(&state);"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 11px; }
+                                    }
+                                }
+
+                                Rectangle { vertical-stretch: 1; }
+
+                                // Prompt Inline Directo
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Text { text: "ubuntu@forja ~/forja-hid-runtime (main) ❯"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                                    TextInput { horizontal-stretch: 1; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-code; font-size: 11px; accepted => { ForjaState.run-command(self.text); self.text = ""; } }
+                                }
+                                HorizontalLayout {
+                                    alignment: space-between;
+                                    Text { text: "Tab autocompletar · ↑↓ historial · # lenguaje natural"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; }
+                                    Text { text: "nu 0.98 · proot"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; }
+                                }
+                            }
+                        }
+                    }
+
+                    if ForjaState.right-dock-tab == "terminal" && ForjaState.dock-stacked-ai : QuietResizer {
+                        vertical: false;
+                        dragged(dy) => { ForjaState.dock-stack-term-height = Math.clamp(ForjaState.dock-stack-term-height + dy, 180px, 600px); }
+                    }
+
+                    // VISTA 2: FORJA IA (Visible en tab "ai" o apilada bajo Terminal)
+                    if ForjaState.right-dock-tab == "ai" || (ForjaState.right-dock-tab == "terminal" && ForjaState.dock-stacked-ai) : VerticalLayout {
+                        vertical-stretch: 1; spacing: 0px;
+                        Rectangle {
+                            height: 32px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                            HorizontalLayout {
+                                padding-left: 10px; padding-right: 10px; alignment: space-between;
+                                Text { text: "✦ Forja IA · @src/posture.rs:14"; color: ForjaTokens.violet-light; font-family: ForjaTokens.font-display; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                                Text { text: "rust-local · LSP activo"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; vertical-alignment: center; }
+                            }
+                        }
+                        VerticalLayout {
+                            padding: 8px; spacing: 8px; vertical-stretch: 1;
+                            Rectangle {
+                                height: 48px; border-radius: 6px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                                VerticalLayout { padding: 8px; Text { text: "Tú"; color: ForjaTokens.teal-light; font-size: 10px; font-weight: 600; } Text { text: "¿Cómo evito el error E0382 sin clonar PostureState?"; color: ForjaTokens.on-surface; font-size: 11px; } }
+                            }
+                            Rectangle {
+                                height: 104px; border-radius: 6px; background: ForjaTokens.violet.with-alpha(0.08); border-width: 1px; border-color: ForjaTokens.violet.with-alpha(0.35);
+                                VerticalLayout {
+                                    padding: 8px; spacing: 4px;
+                                    Text { text: "Forja IA"; color: ForjaTokens.violet-light; font-size: 10px; font-weight: 600; }
+                                    Text { text: "Pasa state por referencia inmutable (&PostureState):"; color: ForjaTokens.on-surface-variant; font-size: 11px; }
+                                    Text { text: "+ log_posture_telemetry(&state);"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; }
+                                    GlassChip { height: 24px; active: true; accent: ForjaTokens.sage-light; clicked => { ForjaState.apply-e0382-fix(); } Text { text: "✦ Aplicar al editor"; color: ForjaTokens.sage-tint; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+                                }
+                            }
+                            Rectangle { vertical-stretch: 1; }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                GlassChip { width: 88px; clicked => { ForjaState.send-ai-prompt("Explicar E0382"); } Text { text: "Explicar E0382"; color: ForjaTokens.violet-light; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                GlassChip { width: 84px; clicked => { ForjaState.send-ai-prompt("Generar tests HID"); } Text { text: "Generar tests"; color: ForjaTokens.teal-light; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                            }
+                            Rectangle {
+                                height: 30px; border-radius: 6px; background: #ffffff08; border-width: 1px; border-color: ForjaTokens.glass-border;
+                                TextInput { x: 8px; text: "Pregunta sobre este crate..."; color: ForjaTokens.on-surface-variant; font-size: 11px; vertical-alignment: center; }
+                            }
+                        }
+                    }
+
+                    // VISTA 3: AJUSTES IDE (4 Tarjetas completas)
+                    if ForjaState.right-dock-tab == "settings" : VerticalLayout {
+                        padding: 8px; spacing: 8px; vertical-stretch: 1;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text { text: "⚙ Ajustes IDE · @.forja/config.toml"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-display; font-size: 12px; font-weight: 600; }
+                            Text { text: "En vivo"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; }
+                        }
+                        // Tarjeta 1: Editor y Tipografía
+                        Rectangle {
+                            height: 110px; border-radius: 6px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                            VerticalLayout {
+                                padding: 8px; spacing: 6px;
+                                Text { text: "Editor y Tipografía"; color: ForjaTokens.sage-light; font-size: 11px; font-weight: 600; }
+                                HorizontalLayout {
+                                    alignment: space-between;
+                                    Text { text: "Fuente"; color: ForjaTokens.on-surface-variant; font-size: 11px; vertical-alignment: center; }
+                                    HorizontalLayout {
+                                        spacing: 4px;
+                                        GlassChip { width: 28px; clicked => { ForjaTokens.code-size = Math.max(11px, ForjaTokens.code-size - 1px); } Text { text: "A-"; color: ForjaTokens.on-surface; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                        Text { text: "13px"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                                        GlassChip { width: 28px; clicked => { ForjaTokens.code-size = Math.min(19px, ForjaTokens.code-size + 1px); } Text { text: "A+"; color: ForjaTokens.on-surface; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    GlassChip { horizontal-stretch: 1; active: ForjaState.word-wrap; clicked => { ForjaState.word-wrap = !ForjaState.word-wrap; } Text { text: "Wrap: " + (ForjaState.word-wrap ? "ON" : "OFF"); color: ForjaTokens.on-surface; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { horizontal-stretch: 1; active: ForjaState.show-line-numbers; accent: ForjaTokens.sage-light; clicked => { ForjaState.show-line-numbers = !ForjaState.show-line-numbers; } Text { text: "Líneas: " + (ForjaState.show-line-numbers ? "ON" : "OFF"); color: ForjaTokens.sage-light; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                }
+                            }
+                        }
+                        // Tarjeta 2: Compilador y LSP
+                        Rectangle {
+                            height: 86px; border-radius: 6px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                            VerticalLayout {
+                                padding: 8px; spacing: 4px;
+                                Text { text: "Compilador y LSP"; color: ForjaTokens.teal-light; font-size: 11px; font-weight: 600; }
+                                HorizontalLayout { alignment: space-between; Text { text: "Perfil Cargo: " + ForjaState.cargo-profile; color: ForjaTokens.on-surface-variant; font-size: 11px; } Text { text: "dev / release"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                                HorizontalLayout { alignment: space-between; Text { text: "Clippy al guardar"; color: ForjaTokens.on-surface; font-size: 11px; } Text { text: ForjaState.flag-clippy ? "ON" : "OFF"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                            }
+                        }
+                        // Tarjeta 3: Productividad y Paneles
+                        Rectangle {
+                            height: 92px; border-radius: 6px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                            VerticalLayout {
+                                padding: 8px; spacing: 4px;
+                                Text { text: "Productividad y Paneles"; color: ForjaTokens.amber-accent; font-size: 11px; font-weight: 600; }
+                                HorizontalLayout { alignment: space-between; Text { text: "Auto-guardado (0.8s)"; color: ForjaTokens.on-surface; font-size: 11px; } Text { text: ForjaState.flag-autosave ? "ON" : "OFF"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                                HorizontalLayout { alignment: space-between; Text { text: "Máx. paneles"; color: ForjaTokens.on-surface-variant; font-size: 11px; } Text { text: ForjaState.max-panels == 3 ? "3" : "2"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                            }
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+
+                    // VISTA 4: UBUNTU FILES (GNOME Nautilus / Libadwaita)
+                    if ForjaState.right-dock-tab == "ubuntu" : VerticalLayout {
+                        spacing: 0px; vertical-stretch: 1;
+
+                        // GNOME Headerbar
+                        Rectangle {
+                            height: 36px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                            HorizontalLayout {
+                                padding-left: 6px; padding-right: 6px; alignment: space-between;
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    GlassChip { y: 6px; width: 24px; Text { text: "‹"; color: ForjaTokens.on-surface-variant; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 6px; width: 24px; Text { text: "›"; color: ForjaTokens.on-surface-variant; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 6px; width: 120px; accent: ForjaTokens.amber-accent; Text { text: "🏠 ubuntu / " + ForjaState.ubuntu-path; color: ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    GlassChip { y: 6px; width: 46px; active: ForjaState.ubuntu-ports-popover-open; clicked => { ForjaState.ubuntu-ports-popover-open = !ForjaState.ubuntu-ports-popover-open; } Text { text: "• :3000"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 6px; width: 26px; active: ForjaState.ubuntu-show-hidden; accent: ForjaTokens.amber-accent; clicked => { ForjaState.ubuntu-show-hidden = !ForjaState.ubuntu-show-hidden; } Text { text: ".*"; color: ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 6px; width: 26px; active: ForjaState.ubuntu-quicklook-open; accent: ForjaTokens.sage-light; clicked => { ForjaState.ubuntu-quicklook-open = !ForjaState.ubuntu-quicklook-open; } Text { text: "👁"; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 6px; width: 38px; active: ForjaState.ubuntu-layout == "half"; accent: ForjaTokens.amber-accent; clicked => { ForjaState.ubuntu-layout = "half"; } Text { text: "50%"; color: ForjaTokens.amber-accent; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                    GlassChip { y: 6px; width: 42px; active: ForjaState.ubuntu-layout == "full"; accent: ForjaTokens.amber-accent; clicked => { ForjaState.ubuntu-layout = "full"; } Text { text: "100%"; color: ForjaTokens.amber-accent; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } }
+                                }
+                            }
+                        }
+
+                        // Popover Puertos proot
+                        if ForjaState.ubuntu-ports-popover-open : Rectangle {
+                            height: 30px; background: #ffffff08; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                            HorizontalLayout { padding-left: 8px; padding-right: 8px; alignment: space-between; Text { text: "Puertos proot:  :3000 vite  ·  :8080 forja-hid"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; vertical-alignment: center; } Text { text: "ss -tulnp"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; vertical-alignment: center; } }
+                        }
+
+                        // Split GNOME: Places Sidebar + Content Canvas
+                        HorizontalLayout {
+                            vertical-stretch: 1; spacing: 0px;
+
+                            // Left Places Sidebar
+                            Rectangle {
+                                width: 132px; background: #ffffff04; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                                VerticalLayout {
+                                    padding: 6px; spacing: 4px; alignment: space-between;
+                                    VerticalLayout {
+                                        spacing: 3px;
+                                        Text { text: "LUGARES"; color: ForjaTokens.on-surface-variant; font-size: 10px; font-weight: 600; }
+                                        for place in ["Recientes", "Destacados (2)", "Inicio (~)", "Proyecto", "/etc", "/var/log", "/sdcard", "Papelera (1)"] : Rectangle {
+                                            height: 24px; border-radius: 6px;
+                                            background: place == "Inicio (~)" ? ForjaTokens.amber-accent.with-alpha(0.16) : transparent;
+                                            Text { x: 8px; text: place; color: place == "Inicio (~)" ? ForjaTokens.on-surface : ForjaTokens.on-surface-variant; font-size: 11px; vertical-alignment: center; }
+                                            TouchArea { mouse-cursor: pointer; clicked => { ForjaState.ubuntu-navigate(place); } }
+                                        }
+                                    }
+                                    // Medidor proot
+                                    Rectangle {
+                                        height: 52px; border-radius: 6px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                                        VerticalLayout {
+                                            padding: 6px; spacing: 4px;
+                                            HorizontalLayout { alignment: space-between; Text { text: "proot"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; } Text { text: "14.2 GB"; color: ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                                            Rectangle { height: 4px; border-radius: 2px; background: #ffffff1a; Rectangle { width: 28px; height: 4px; border-radius: 2px; background: ForjaTokens.amber-accent; } }
+                                            Text { text: "Limpiar caché"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Right GNOME Files Canvas
+                            VerticalLayout {
+                                horizontal-stretch: 1; spacing: 0px;
+
+                                // Toolbar de herramientas
+                                Rectangle {
+                                    height: 30px; background: #ffffff04; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                                    HorizontalLayout {
+                                        padding-left: 8px; padding-right: 8px; spacing: 4px;
+                                        for tool in ["+Carpeta", "+Archivo", "Ruta", "ln -s", "SHA", "+x"] : GlassChip {
+                                            y: 3px; width: 52px;
+                                            clicked => { ForjaState.ubuntu-action(tool); }
+                                            Text { text: tool; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; }
+                                        }
+                                    }
+                                }
+
+                                // Grid de Archivos Ubuntu
+                                VerticalLayout {
+                                    padding: 8px; spacing: 6px; vertical-stretch: 1;
+                                    for item in [
+                                        { name: "Projects/", meta: "1.4 GB · drwxr-xr-x · M" },
+                                        { name: "Desktop/", meta: "12 KB · drwxr-xr-x" },
+                                        { name: "Documents/", meta: "8.4 MB · drwxr-xr-x" },
+                                        { name: "Downloads/", meta: "146 MB · drwxr-xr-x" },
+                                        { name: "scripts/", meta: "24 KB · drwxr-xr-x · ?" }
+                                    ] : Rectangle {
+                                        height: 44px; border-radius: 8px;
+                                        background: ForjaState.ubuntu-selected == item.name ? ForjaTokens.amber-accent.with-alpha(0.08) : ForjaTokens.glass-sub-bg;
+                                        border-width: 1px;
+                                        border-color: ForjaState.ubuntu-selected == item.name ? ForjaTokens.amber-accent.with-alpha(0.65) : ForjaTokens.glass-border;
+                                        HorizontalLayout {
+                                            padding-left: 10px; padding-right: 10px; alignment: space-between;
+                                            VerticalLayout {
+                                                alignment: center;
+                                                Text { text: "📁 " + item.name; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-code; font-size: 11px; }
+                                                Text { text: item.meta; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; }
+                                            }
+                                            Text { text: "★  >_"; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                                        }
+                                        TouchArea { mouse-cursor: pointer; clicked => { ForjaState.ubuntu-selected = item.name; } }
+                                    }
+                                }
+
+                                // Quick Look (Sushi) + chmod Octal
+                                if ForjaState.ubuntu-quicklook-open : Rectangle {
+                                    height: 76px; background: #00000060; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                                    VerticalLayout {
+                                        padding: 8px; spacing: 4px;
+                                        HorizontalLayout {
+                                            alignment: space-between;
+                                            Text { text: "👁 " + ForjaState.ubuntu-selected + " (dir)"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; }
+                                            Text { text: "chmod:  0644  0755  0600"; color: ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 10px; }
+                                        }
+                                        Text { text: "# Directorio en ~/  ·  Clic para abrir proyectos Rust"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; }
+                                    }
+                                }
+
+                                // Barra Inspector Inferior
+                                Rectangle {
+                                    height: 46px; background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border-subtle;
+                                    VerticalLayout {
+                                        padding: 6px; spacing: 2px;
+                                        HorizontalLayout { alignment: space-between; Text { text: "ⓘ " + ForjaState.ubuntu-selected + "  [drwxr-xr-x]"; color: ForjaTokens.amber-accent; font-family: ForjaTokens.font-code; font-size: 10px; } Text { text: "1.4 GB · 3 repos"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 10px; } }
+                                        HorizontalLayout { alignment: space-between; Text { text: "Sugerencia: Clic para abrir proyectos Rust"; color: ForjaTokens.teal-light; font-size: 10px; } Text { text: "[Terminal aquí]  [Abrir repo]"; color: ForjaTokens.sage-light; font-size: 10px; } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. TOUCH POSTURE SYMBOL DOCK (>= 44px touch targets)
+        if ForjaState.posture == "touch" : Rectangle {
+            height: 58px; background: ForjaTokens.glass-bar-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+            HorizontalLayout {
+                padding-left: 12px; padding-right: 12px; alignment: space-between;
+                HorizontalLayout {
+                    spacing: 8px;
+                    for sym in ["&", "->", "::", "=>", "{ }"] : Rectangle {
+                        y: 7px; width: 44px; height: 44px; border-radius: 6px;
+                        background: ForjaTokens.glass-sub-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+                        Text { text: sym; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+                Rectangle {
+                    y: 7px; width: 124px; height: 44px; border-radius: 6px;
+                    background: ForjaTokens.teal.with-alpha(0.25); border-width: 1px; border-color: ForjaTokens.teal.with-alpha(0.50);
+                    Text { text: "✦ Quick-Fix"; color: ForjaTokens.teal-light; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                    TouchArea { mouse-cursor: pointer; clicked => { ForjaState.apply-e0382-fix(); } }
+                }
+            }
+        }
+
+        // 4. FOOTER STATUS BAR
+        Rectangle {
+            height: 26px; background: ForjaTokens.glass-bar-bg; border-width: 1px; border-color: ForjaTokens.glass-border;
+            HorizontalLayout {
+                padding-left: 12px; padding-right: 12px; alignment: space-between;
+                HorizontalLayout {
+                    spacing: 14px;
+                    Text { text: ForjaState.posture == "touch" ? "TÁCTIL" : "TECLADO"; color: ForjaTokens.sage-light; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                    Text { text: ForjaState.e0382-fixed ? "⊗ 0  ⚠ 2" : "⊗ 1  ⚠ 2"; color: ForjaState.e0382-fixed ? ForjaTokens.sage-light : ForjaTokens.error; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                    Text { text: "rust-analyzer: listo  ·  " + ForjaState.cursor-pos; color: ForjaTokens.teal-light; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                }
+                Text { text: "⌘B Explorador · ⌘J Terminal · ⌘\\ 50%/100% · ⌘I IA · ⌘, Ajustes · ⌘. Fix"; color: ForjaTokens.on-surface-variant; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+            }
+        }
+    }
+
+    // 5. STATUS TOAST FLOTANTE
+    if ForjaState.toast-visible : Rectangle {
+        x: parent.width - 280px; y: parent.height - 86px; width: 256px; height: 32px; border-radius: 8px;
+        background: ForjaTokens.panel-focused-bg; border-width: 1px; border-color: ForjaTokens.sage.with-alpha(0.50);
+        HorizontalLayout {
+            padding-left: 10px; padding-right: 10px; alignment: space-between;
+            Text { text: "✓ " + ForjaState.toast-message; color: ForjaTokens.on-surface; font-size: 11px; vertical-alignment: center; }
+            TouchArea { width: 16px; clicked => { ForjaState.toast-visible = false; } Text { text: "✕"; color: ForjaTokens.on-surface-variant; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; } }
+        }
+    }
+
+    // 6. COMMAND PALETTE MODAL (⌘P)
+    if ForjaState.command-palette-open : Rectangle {
+        width: 100%; height: 100%; background: ForjaTokens.obsidian.with-alpha(0.75);
+        TouchArea { clicked => { ForjaState.command-palette-open = false; } }
+        Rectangle {
+            x: (parent.width - self.width) / 2; y: 64px; width: 520px; height: 210px; border-radius: 8px;
+            background: ForjaTokens.panel-focused-bg; border-width: 1px; border-color: ForjaTokens.sage-light;
+            VerticalLayout {
+                padding: 10px; spacing: 8px;
+                TextInput { font-family: ForjaTokens.font-code; font-size: 13px; color: ForjaTokens.on-surface; text: "> "; }
+                Rectangle { height: 1px; background: ForjaTokens.glass-border; }
+                for cmd in [
+                    "Cargo: Check Workspace (--all-targets)    ⌘R",
+                    "Postura: Alternar Teclado / Modo Táctil   ⌘T",
+                    "Ajustes: Editor, Tipografía y Cristal     ⌘,"
+                ] : Rectangle {
+                    height: 32px; border-radius: 4px; background: ForjaTokens.glass-sub-bg;
+                    Text { x: 10px; text: cmd; color: ForjaTokens.on-surface; font-family: ForjaTokens.font-code; font-size: 11px; vertical-alignment: center; }
+                    TouchArea { mouse-cursor: pointer; clicked => { ForjaState.command-palette-open = false; } }
+                }
+            }
+        }
+    }
+}

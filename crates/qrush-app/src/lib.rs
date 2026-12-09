@@ -7,6 +7,7 @@
 mod registry;
 mod shell;
 mod spike;
+mod pty_setup;
 
 use nsh_core::prelude::*;
 
@@ -25,5 +26,6 @@ pub fn App() -> impl IntoElement {
     let mut state = qrush_bridge::state::UiState::new();
     state.run_spike = spike::runner();
     qrush_bridge::bridge::start(&state);
+    pty_setup::wire(&mut state);
     shell::ide_shell(state, registry::panels())
 }

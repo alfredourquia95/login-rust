@@ -24,12 +24,14 @@ test("the explorer lists the workspace crates", async () => {
 
 test("spike F0: background events cross the bridge onto a signal", async () => {
   const app = await open(".", TABLET);
-  // Two known events (one emitted on the engine, one from a background
-  // thread): "bridge 2" is the stable end state once both are drained,
-  // so waitFor pumps frames until both crossed the bridge.
-  await app.waitFor("text:bridge 2");
+  // The counter varies with PTY activity, so assert the mechanism (it
+  // moves off zero) rather than an exact value.
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("bridge ") && t !== "bridge 0")
+  );
   const counter = app.texts().find((t) => t.startsWith("bridge "));
-  expect(counter).toBe("bridge 2");
+  expect(counter).toBeDefined();
+  expect(counter).not.toBe("bridge 0");
 });
 
 test("opening a file shows its breadcrumbs", async () => {
@@ -46,4 +48,12 @@ test("uProot spike bootstraps and reports through the bridge", async () => {
   // On the host the prebuilt uProot binary SIGILLs on exec, but bootstrap
   // (write binary + extract rootfs) succeeds and is reported on the log.
   await app.waitFor("text:bootstrap: OK");
+}, 20000);
+
+test("interactive PTY terminal echoes typed input", async () => {
+  const app = await open(".", TABLET);
+  // Give the shell a moment to spawn and the session to register.
+  await app.wait(1000);
+  await app.type("label:Terminal", "echo QRUSH_PTY_UI_OK\n");
+  await app.waitFor("text:QRUSH_PTY_UI_OK");
 }, 20000);

@@ -77,11 +77,43 @@ libnsh.so ── primer arranque ──► filesDir/bin/uproot  (chmod 755)
 - **Bootstrap: OK** — el crate escribe el binario (chmod 755) y extrae el rootfs preservando symlinks (busybox presente). 4/4 tests unitarios.
 - **Exec: SIGILL** — el binario precompilado x86_64 muere con "Illegal instruction" en ESTA máquina (CPU del host sin las instrucciones con que se compiló). **No aplica al binario aarch64 de la tablet.** Por eso el test de integración real es en el dispositivo, no en host.
 
-### En la Helio G99 (pendiente de Alfredo)
-- [ ] P1: ¿exec del binario incluido en el APK? (pulsar "Run uProot spike" en Run & Debug y leer el log)
-- [ ] P2: ¿`QRUSH_OK` en pantalla?
-- [ ] P3: ¿work dir escribible (`/data/data/com.alfredourquia.qrush/uproot`)?
-- [ ] P4: ¿tiempo de bootstrap?
+### En la Helio G99 (resultado de Alfredo, 2026-12-09)
+- [x] P3: work dir `/data/data/com.alfredourquia.qrush/uproot` **escribible** ✓
+- [x] Bootstrap: **OK** (binario + rootfs extraídos) ✓
+- [ ] P1: exec del binario incluido en el APK → **FALLÓ: `Permission denied (os error 13)`**
+- [ ] P2: `QRUSH_OK` en pantalla → pendiente tras el fix
+- [ ] P4: tiempo de bootstrap → pendiente
+
+**Diagnóstico (confirmado en dispositivo):** Android 10+ (targetSdk 29+) bloquea
+`execve()` desde el home de la app (`/data/data/<pkg>`) con `EACCES` — la
+restricción W^X. El bootstrap funcionaba; lo bloqueado era *dónde* se ejecutaba.
+
+### ✅ RESULTADO FINAL (2026-12-09, Helio G99, commit fdff511): **GO**
+
+Tras el fix de `nativeLibraryDir`, el log del spike en la tablet fue:
+
+```
+work dir: /data/data/com.alfredourquia.qrush/uproot
+bootstrap: OK
+exec: /bin/echo QRUSH_OK inside the container...
+exit code: Some(0)
+stdout: QRUSH_OK
+container ready: alpine
+```
+
+**P1 ✓ exec del binario incluido en el APK · P2 ✓ `QRUSH_OK` · P3 ✓ work dir
+escribible.** El contenedor Linux (uProot + Alpine 3.22.1) **ejecuta dentro del
+APK NSH en Android, sin root y sin Gradle**. El riesgo existencial R3 queda
+**RESUELTO**. Se avanza a Fase 1 (PTY real con `portable-pty`) y se añade Ubuntu
+como segunda distro.
+- `uproot` viaja como **`lib/arm64-v8a/libuproot.so`** dentro del APK y se ejecuta
+  desde **`nativeLibraryDir`** (el único directorio app-data ejecutable en
+  targetSdk 29+), resuelto leyendo `/proc/self/maps` (directorio de `libnsh.so`).
+- El **rootfs sigue en filesDir**: uProot carga los binarios invitados en
+  user-space (virtualización de syscalls), así que la restricción solo aplicaba al
+  `execve(uproot)` inicial.
+- CI inyecta `libuproot.so` en el APK (`zip`) + `zipalign` + `apksigner` con el
+  keystore de release. Sin Gradle.
 
 ### Nota de implementación
 - El spike vive en `qrush-app/src/spike.rs` (wiring); la UI es la sección Run & Debug del sidebar (`qrush-feature-explorer`), que solo invoca `state.run_spike` y muestra el log proyectado por el bridge. `Rc<UiState>` no es `Send`, así que el thread del spike usa solo el canal de eventos.

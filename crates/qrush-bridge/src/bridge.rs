@@ -37,6 +37,8 @@ pub fn event_sender() -> Option<Sender<DomainEvent>> {
 pub fn start(state: &UiState) {
     let ticks = state.bridge_ticks;
     let spike_log = state.spike_log;
+    let terminal_ref = state.terminal_ref;
+    let pty_session = state.pty_session;
     let (tx, rx) = bounded::<DomainEvent>(256);
     if let Ok(mut guard) = EVENTS.write() {
         *guard = Some(tx.clone());
@@ -47,7 +49,7 @@ pub fn start(state: &UiState) {
         line: "engine tick".to_string(),
     });
     spawn_producer(tx);
-    spawn_drainer(rx, ticks, spike_log);
+    spawn_drainer(rx, ticks, spike_log, terminal_ref, pty_session);
 }
 
 /// Synthetic background producer: stands in for PTY/git/LSP work until the
@@ -65,7 +67,13 @@ fn spawn_producer(tx: Sender<DomainEvent>) {
 /// Engine-thread drainer: a `set_interval` callback coalesces whatever
 /// arrived and updates the signal once per frame. No async task needed:
 /// the engine owns the timer, the channel is only ever drained here.
-fn spawn_drainer(rx: Receiver<DomainEvent>, ticks: Signal<u64>, spike_log: Signal<Vec<SharedString>>) {
+fn spawn_drainer(
+    rx: Receiver<DomainEvent>,
+    ticks: Signal<u64>,
+    spike_log: Signal<Vec<SharedString>>,
+    terminal_ref: ComponentRef<nsh_base::Terminal>,
+    pty_session: Signal<Option<qrush_core::events::SessionId>>,
+) {
     set_interval(Duration::from_millis(16), move || {
         let mut drained = 0u64;
         while let Ok(event) = rx.try_recv() {
@@ -74,6 +82,15 @@ fn spawn_drainer(rx: Receiver<DomainEvent>, ticks: Signal<u64>, spike_log: Signa
                 DomainEvent::BuildProgress { line } => push_log(&spike_log, line),
                 DomainEvent::ContainerReady { distro } => {
                     push_log(&spike_log, format!("container ready: {distro}"))
+                }
+                DomainEvent::PtySessionStarted { session } => {
+                    pty_session.set(Some(session));
+                }
+                DomainEvent::PtyOutput { bytes, .. } => {
+                    // Project PTY output straight into the terminal emulator.
+                    if let Some(api) = terminal_ref.api::<nsh_base::TerminalApi>() {
+                        api.write_bytes(&bytes);
+                    }
                 }
                 _ => {}
             }

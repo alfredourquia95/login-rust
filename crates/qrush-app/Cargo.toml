@@ -17,6 +17,9 @@ qrush-bridge = { path = "../qrush-bridge" }
 qrush-ui = { path = "../qrush-ui" }
 qrush-core = { path = "../qrush-core" }
 qrush-infra-container = { path = "../qrush-infra-container" }
+qrush-infra-pty = { path = "../qrush-infra-pty" }
+qrush-infra-distro = { path = "../qrush-infra-distro" }
+futures = "0.3"
 qrush-feature-activitybar = { path = "../qrush-feature-activitybar" }
 qrush-feature-explorer = { path = "../qrush-feature-explorer" }
 qrush-feature-editor = { path = "../qrush-feature-editor" }

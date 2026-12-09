@@ -3,4 +3,5 @@
 
 pub mod chrome;
 pub mod icons;
+pub mod keyboard;
 pub mod tokens;

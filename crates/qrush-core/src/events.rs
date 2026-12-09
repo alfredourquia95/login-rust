@@ -57,6 +57,9 @@ pub enum ToastKind {
 #[derive(Debug, Clone, PartialEq)]
 pub enum DomainEvent {
     ContainerReady { distro: String },
+    /// A PTY session was spawned on a background thread; the bridge
+    /// records it on the engine so the view can write to it.
+    PtySessionStarted { session: SessionId },
     PtyOutput { session: SessionId, bytes: Vec<u8> },
     FsChanged { paths: Vec<PathBuf> },
     GitStatusUpdated { repo: RepoId, entries: Vec<StatusEntry> },

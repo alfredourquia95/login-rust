@@ -6,8 +6,11 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use nsh_core::prelude::*;
+use qrush_core::events::SessionId;
 use qrush_core::ports::{StorePort, session_keys};
+use qrush_infra_pty::PortablePtyAdapter;
 use qrush_infra_store::SessionStore;
+use std::sync::Arc;
 
 use crate::demo::{self, Document, FileNode};
 
@@ -37,6 +40,13 @@ pub struct UiState {
     /// The container-spike command, wired by the composition root (app).
     /// The view only invokes it; it never touches infra itself.
     pub run_spike: std::rc::Rc<dyn Fn(&Shared)>,
+    /// The terminal's ref: the bridge writes PTY output through its API.
+    pub terminal_ref: ComponentRef<nsh_base::Terminal>,
+    /// The PTY session backing the terminal, once spawned.
+    pub pty_session: Signal<Option<SessionId>>,
+    /// The PTY adapter, wired by the composition root (app). `Arc` because
+    /// the adapter is `Send`: the background thread spawns the shell with it.
+    pub pty: Option<Arc<PortablePtyAdapter>>,
     pub store: SessionStore,
 }
 
@@ -56,6 +66,9 @@ impl UiState {
             bridge_ticks: signal(0),
             spike_log: signal(Vec::new()),
             run_spike: std::rc::Rc::new(|_state: &Shared| {}),
+            terminal_ref: component_ref::<nsh_base::Terminal>(),
+            pty_session: signal(None),
+            pty: None,
             store,
         };
         state.restore_session();

@@ -1,0 +1,16 @@
+[package]
+name = "qrush-infra-pty"
+description = "QRUSH infra lego: PtyPort over portable-pty, independent of the container runtime."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+qrush-core = { path = "../qrush-core" }
+portable-pty = "0.9"
+async-trait = "0.1"
+crossbeam-channel = "0.5"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt"] }

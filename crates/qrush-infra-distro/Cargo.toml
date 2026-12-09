@@ -1,0 +1,16 @@
+[package]
+name = "qrush-infra-distro"
+description = "QRUSH infra lego: verified, on-demand Ubuntu Base rootfs downloads."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+qrush-core = { path = "../qrush-core" }
+flate2 = "1"
+sha2 = "0.10"
+tar = "0.4"
+ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+tempfile = "3"

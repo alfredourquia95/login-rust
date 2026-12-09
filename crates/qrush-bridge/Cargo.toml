@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 qrush-core = { path = "../qrush-core" }
 qrush-infra-store = { path = "../qrush-infra-store" }
+qrush-infra-pty = { path = "../qrush-infra-pty" }
 nsh-base = "=0.8.1"
 nsh-core = "=0.8.1"
 crossbeam-channel = "0.5"

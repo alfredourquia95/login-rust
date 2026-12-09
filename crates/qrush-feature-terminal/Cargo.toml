@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+qrush-core = { path = "../qrush-core" }
 qrush-bridge = { path = "../qrush-bridge" }
 qrush-ui = { path = "../qrush-ui" }
 nsh-base = "=0.8.1"
