@@ -17,6 +17,14 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     let visible = state.terminal_visible;
     let terminal_ref = state.terminal_ref;
 
+    // Force keyboard focus on mount: without it the hidden input never
+    // opens the soft keyboard on Android and the terminal looks dead.
+    effect(move || {
+        if let Some(api) = terminal_ref.api::<nsh_base::TerminalApi>() {
+            api.focus();
+        }
+    });
+
     let on_data = {
         let state = state.clone();
         move |data: &SharedString| {
@@ -61,6 +69,16 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                         .text_xs()
                         .text_color(|| tokens::muted_foreground()),
                 )
+                .child(dynamic({
+                    let session = state.pty_session;
+                    move || {
+                        let label = match session.get() {
+                            Some(id) => format!("session {id}"),
+                            None => "no session".to_string(),
+                        };
+                        text(label).text_xs().text_color(|| tokens::muted_foreground())
+                    }
+                }))
                 .child(icon_button(
                     X,
                     "Hide terminal",
@@ -73,6 +91,7 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                 .component_ref(&terminal_ref)
                 .accessibility_label("Terminal")
                 .cursor_class("bg-foreground/60")
+                .send_composing(true)
                 .on_data(on_data)
                 .on_resize(on_resize)
                 .flex_1(),

@@ -201,15 +201,69 @@ fn extract_archive(archive_path: &Path, target_dir: &Path) -> CoreResult<()> {
     })?;
     let decoder = GzDecoder::new(BufReader::new(file));
     let mut archive = tar::Archive::new(decoder);
-    // tar::Archive::unpack preserves regular file modes and symbolic links.
-    // Ownership and suid/sgid bits are deliberately not preserved: QRUSH runs
-    // unprivileged on Android.
-    archive.unpack(target_dir).map_err(|error| {
+
+    // Ubuntu Base ships hardlinks (perl5.38.2 <-> perl, and others).
+    // tar::Archive::unpack fails on Android when the link target does not
+    // exist yet on disk. Extract regular entries first, then materialize
+    // hardlinks as plain copies of their targets (Android-safe).
+    let mut hardlinks: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let entries = archive.entries().map_err(|error| {
         io_error(
-            format!("cannot extract rootfs into {}", target_dir.display()),
+            format!("cannot read archive entries of {}", archive_path.display()),
             error,
         )
-    })
+    })?;
+
+    for entry in entries {
+        let mut entry = entry.map_err(|error| {
+            io_error(
+                format!("cannot read an entry of {}", archive_path.display()),
+                error,
+            )
+        })?;
+        if entry.header().entry_type() == tar::EntryType::Link {
+            let path = entry.path().map_err(|error| {
+                io_error("cannot read a hardlink path".to_string(), error)
+            })?.into_owned();
+            if let Some(target) = entry.link_name().map_err(|error| {
+                io_error("cannot read a hardlink target".to_string(), error)
+            })? {
+                hardlinks.push((path, target.into_owned()));
+            }
+            continue;
+        }
+        let path = entry.path().map_err(|error| {
+            io_error("cannot read an entry path".to_string(), error)
+        })?;
+        let dest = target_dir.join(&path);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| {
+                io_error(
+                    format!("cannot create parent directory of {}", dest.display()),
+                    error,
+                )
+            })?;
+        }
+        entry.unpack(&dest).map_err(|error| {
+            io_error(
+                format!("cannot unpack {}", dest.display()),
+                error,
+            )
+        })?;
+    }
+
+    for (path, target) in hardlinks {
+        let dest = target_dir.join(&path);
+        let src = target_dir.join(&target);
+        std::fs::copy(&src, &dest).map_err(|error| {
+            io_error(
+                format!("cannot materialize hardlink {} from {}", dest.display(), src.display()),
+                error,
+            )
+        })?;
+    }
+
+    Ok(())
 }
 
 fn temporary_archive_path(target_dir: &Path, arch: UbuntuArch) -> PathBuf {
@@ -251,6 +305,55 @@ mod tests {
         assert_eq!(
             std::fs::read(rootfs.join("bin/bash")).unwrap(),
             b"fake rootfs"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn extraction_materializes_hardlinks_as_copies() {
+        use flate2::Compression;
+        use flate2::write::GzEncoder;
+        use tar::{Builder, EntryType, Header};
+
+        let temp = tempfile::tempdir().unwrap();
+        let archive_path = temp.path().join("fake-hardlink.tar.gz");
+        let rootfs = temp.path().join("rootfs");
+        std::fs::create_dir(&rootfs).unwrap();
+
+        let encoder = GzEncoder::new(File::create(&archive_path).unwrap(), Compression::default());
+        let mut builder = Builder::new(encoder);
+
+        // The target must be extracted even when the hardlink appears FIRST
+        // in the archive (the Ubuntu perl5.38.2 <-> perl failure).
+        let mut link = Header::new_gnu();
+        link.set_path("usr/bin/perl5.38.2").unwrap();
+        link.set_entry_type(EntryType::Link);
+        link.set_size(0);
+        link.set_mode(0o755);
+        link.set_link_name("usr/bin/perl").unwrap();
+        link.set_cksum();
+        builder.append(&link, std::io::empty()).unwrap();
+
+        let mut target = Header::new_gnu();
+        target.set_path("usr/bin/perl").unwrap();
+        target.set_entry_type(EntryType::Regular);
+        target.set_size(8);
+        target.set_mode(0o755);
+        target.set_cksum();
+        builder.append(&target, &b"perl-bin"[..]).unwrap();
+
+        let encoder = builder.into_inner().unwrap();
+        encoder.finish().unwrap();
+        extract_archive(&archive_path, &rootfs).unwrap();
+
+        assert_eq!(
+            std::fs::read(rootfs.join("usr/bin/perl5.38.2")).unwrap(),
+            b"perl-bin",
+            "the hardlink must exist as a real file, not fail on Android"
+        );
+        assert_eq!(
+            std::fs::read(rootfs.join("usr/bin/perl")).unwrap(),
+            b"perl-bin"
         );
     }
 

@@ -20,12 +20,16 @@ use qrush_core::ports::{ContainerPort, ExecOutput};
 const UPROOT_BIN: &[u8] = include_bytes!("../assets/uproot-aarch64");
 #[cfg(target_arch = "x86_64")]
 const UPROOT_BIN: &[u8] = include_bytes!("../assets/uproot-x86_64");
+#[cfg(target_arch = "arm")]
+const UPROOT_BIN: &[u8] = include_bytes!("../assets/uproot-armv7l");
 
 /// The Alpine minirootfs tarball for the target architecture.
 #[cfg(target_arch = "aarch64")]
 const ROOTFS_TAR: &[u8] = include_bytes!("../assets/alpine-aarch64.tar.gz");
 #[cfg(target_arch = "x86_64")]
 const ROOTFS_TAR: &[u8] = include_bytes!("../assets/alpine-x86_64.tar.gz");
+#[cfg(target_arch = "arm")]
+const ROOTFS_TAR: &[u8] = include_bytes!("../assets/alpine-armv7.tar.gz");
 
 /// A uProot-backed container. `work_dir` is the app's private directory
 /// (`filesDir` on Android; a temp dir in tests).
