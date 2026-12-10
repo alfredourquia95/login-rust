@@ -27,5 +27,18 @@ pub fn App() -> impl IntoElement {
     state.run_spike = spike::runner();
     qrush_bridge::bridge::start(&state);
     pty_setup::wire(&mut state);
+    {
+        // The terminal bumps `shell_restart` when the user asks for a new shell.
+        let restart = state.shell_restart;
+        let pty = state.pty.clone();
+        effect(move || {
+            if restart.get() == 0 {
+                return;
+            }
+            if let Some(pty) = &pty {
+                pty_setup::spawn_shell(pty.clone());
+            }
+        });
+    }
     shell::ide_shell(state, registry::panels())
 }

@@ -2,8 +2,9 @@
 //!
 //! Background threads produce `DomainEvent`s on a bounded channel; a
 //! drainer spawned on the NSH engine thread coalesces them and applies
-//! projections to signals. Nothing heavy runs on the engine thread, and a
-//! full channel drops terminal-style output instead of blocking.
+//! projections to signals. Nothing heavy runs on the engine thread. The
+//! PTY reader blocks on a full channel, which back-pressures the shell
+//! instead of dropping output bytes.
 //!
 //! Phase 0 proves the path with a synthetic producer; Phase 1 replaces it
 //! with the PTY/container adapters.
@@ -39,6 +40,7 @@ pub fn start(state: &UiState) {
     let spike_log = state.spike_log;
     let terminal_ref = state.terminal_ref;
     let pty_session = state.pty_session;
+    let shell_dead = state.shell_dead;
     let (tx, rx) = bounded::<DomainEvent>(256);
     if let Ok(mut guard) = EVENTS.write() {
         *guard = Some(tx.clone());
@@ -49,7 +51,7 @@ pub fn start(state: &UiState) {
         line: "engine tick".to_string(),
     });
     spawn_producer(tx);
-    spawn_drainer(rx, ticks, spike_log, terminal_ref, pty_session);
+    spawn_drainer(rx, ticks, spike_log, terminal_ref, pty_session, shell_dead);
 }
 
 /// Synthetic background producer: stands in for PTY/git/LSP work until the
@@ -73,18 +75,39 @@ fn spawn_drainer(
     spike_log: Signal<Vec<SharedString>>,
     terminal_ref: ComponentRef<nsh_base::Terminal>,
     pty_session: Signal<Option<qrush_core::events::SessionId>>,
+    shell_dead: Signal<bool>,
 ) {
     set_interval(Duration::from_millis(16), move || {
         let mut drained = 0u64;
         while let Ok(event) = rx.try_recv() {
             drained += 1;
             match event {
-                DomainEvent::BuildProgress { line } => push_log(&spike_log, line),
+                DomainEvent::BuildProgress { line } => {
+                    push_log(&spike_log, line.clone());
+                    // Before the first shell is up, the terminal is the only
+                    // feedback the user has — mirror the bootstrap progress
+                    // into it so the first run does not look frozen.
+                    if pty_session.get().is_none() {
+                        if let Some(api) = terminal_ref.api::<nsh_base::TerminalApi>() {
+                            api.write_bytes(format!("\x1b[90m› {line}\x1b[0m\r\n").as_bytes());
+                        }
+                    }
+                }
                 DomainEvent::ContainerReady { distro } => {
                     push_log(&spike_log, format!("container ready: {distro}"))
                 }
                 DomainEvent::PtySessionStarted { session } => {
                     pty_session.set(Some(session));
+                    shell_dead.set(false);
+                }
+                DomainEvent::PtyExited { .. } => {
+                    pty_session.set(None);
+                    shell_dead.set(true);
+                    if let Some(api) = terminal_ref.api::<nsh_base::TerminalApi>() {
+                        api.write_bytes(
+                            b"\r\n\x1b[33m[shell terminada]\x1b[0m Pulsa \xe2\x80\x9cReiniciar\xe2\x80\x9d para volver a abrir el shell.\r\n",
+                        );
+                    }
                 }
                 DomainEvent::PtyOutput { bytes, .. } => {
                     // Project PTY output straight into the terminal emulator.

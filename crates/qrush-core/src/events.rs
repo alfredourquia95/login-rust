@@ -61,6 +61,9 @@ pub enum DomainEvent {
     /// records it on the engine so the view can write to it.
     PtySessionStarted { session: SessionId },
     PtyOutput { session: SessionId, bytes: Vec<u8> },
+    /// The shell process behind a PTY session ended (EOF or read error);
+    /// the session id is no longer usable.
+    PtyExited { session: SessionId },
     FsChanged { paths: Vec<PathBuf> },
     GitStatusUpdated { repo: RepoId, entries: Vec<StatusEntry> },
     LspDiagnostics { uri: String, diagnostics: Vec<Diagnostic> },

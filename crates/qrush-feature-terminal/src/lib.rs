@@ -2,7 +2,7 @@
 //! on Android, the host shell on desktop). The bridge writes program output
 //! into the emulator; this view only forwards input and resize events.
 
-use nsh_base::{TerminalEvent, terminal};
+use nsh_base::{TerminalEvent, button, terminal};
 use nsh_core::prelude::*;
 use qrush_core::ports::PtyPort;
 
@@ -16,6 +16,9 @@ use qrush_ui::tokens;
 pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     let visible = state.terminal_visible;
     let terminal_ref = state.terminal_ref;
+    let shell_dead = state.shell_dead;
+    // Title reported by the program running in the shell (OSC 0/2).
+    let title = signal(Option::<SharedString>::None);
 
     // Focus follows visibility: hiding dismisses the keyboard and clears
     // core focus; showing re-focuses the input once the commit that
@@ -80,11 +83,19 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                 .justify_between()
                 .px_3()
                 .h_9()
-                .child(
-                    text("TERMINAL")
-                        .text_xs()
-                        .text_color(|| tokens::muted_foreground()),
-                )
+                .child(dynamic({
+                    let title = title.clone();
+                    move || {
+                        let label = match title.get() {
+                            Some(t) if !t.is_empty() => {
+                                let truncated: String = t.chars().take(48).collect();
+                                format!("TERMINAL — {truncated}")
+                            }
+                            _ => "TERMINAL".to_string(),
+                        };
+                        text(label).text_xs().text_color(|| tokens::muted_foreground())
+                    }
+                }))
                 .child(icon_button(
                     X,
                     "Hide terminal",
@@ -92,6 +103,45 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                     move || visible.set(false),
                 )),
         )
+        .child(dynamic({
+            let restart = state.shell_restart;
+            move || {
+                if !shell_dead.get() {
+                    return None;
+                }
+                Some(
+                    view()
+                        .flex_row()
+                        .items_center()
+                        .justify_between()
+                        .px_3()
+                        .py_1()
+                        .bg(|| tokens::accent())
+                        .border_b_1()
+                        .border_color(|| tokens::border())
+                        .child(
+                            text("La sesión del shell terminó")
+                                .text_xs()
+                                .text_color(|| tokens::foreground()),
+                        )
+                        .child(
+                            button()
+                                .on_press(move || restart.update(|n| *n += 1))
+                                .accessibility_label("Reiniciar shell")
+                                .px_2()
+                                .py_1()
+                                .rounded_md()
+                                .bg(|| tokens::sidebar())
+                                .child(
+                                    text("Reiniciar")
+                                        .text_xs()
+                                        .text_color(|| tokens::foreground()),
+                                ),
+                        )
+                        .into_element(),
+                )
+            }
+        }))
         .child(
             terminal()
                 .component_ref(&terminal_ref)
@@ -100,6 +150,10 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                 .send_composing(true)
                 .on_data(on_data)
                 .on_resize(on_resize)
+                .on_title_change({
+                    let title = title.clone();
+                    move |t: &SharedString| title.set(Some(t.clone()))
+                })
                 .flex_1(),
         )
         .on_press({
@@ -114,12 +168,19 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
         })
         .child(extended_keyboard_bar({
             let state = state.clone();
+            let bar_ref = state.terminal_ref;
             move |seq: &str| {
                 if let (Some(pty), Some(session)) = (state.pty.clone(), state.pty_session.get()) {
                     let bytes = seq.as_bytes().to_vec();
                     spawn(async move {
                         let _ = pty.write(session, &bytes).await;
                     });
+                }
+                // The bar types behind the IME's back: drop any pending
+                // composition so the keyboard does not re-send stale text
+                // afterwards (NSH's contract for key bars).
+                if let Some(api) = bar_ref.api::<nsh_base::TerminalApi>() {
+                    api.clear_input();
                 }
             }
         }))

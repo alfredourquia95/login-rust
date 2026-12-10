@@ -192,6 +192,7 @@ fn read_output(session: SessionId, reader: &mut dyn Read, events: Sender<DomainE
             Err(_) => break,
         }
     }
+    let _ = events.send(DomainEvent::PtyExited { session });
 }
 
 fn io_error(context: &str, error: impl Display) -> CoreError {

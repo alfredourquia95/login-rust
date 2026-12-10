@@ -44,6 +44,11 @@ pub struct UiState {
     pub terminal_ref: ComponentRef<nsh_base::Terminal>,
     /// The PTY session backing the terminal, once spawned.
     pub pty_session: Signal<Option<SessionId>>,
+    /// True once the shell process ended (EOF/error or failed spawn); the
+    /// terminal view shows a "restart shell" affordance while set.
+    pub shell_dead: Signal<bool>,
+    /// Bump to request a fresh shell; observed by the app root.
+    pub shell_restart: Signal<u64>,
     /// The PTY adapter, wired by the composition root (app). `Arc` because
     /// the adapter is `Send`: the background thread spawns the shell with it.
     pub pty: Option<Arc<PortablePtyAdapter>>,
@@ -68,6 +73,8 @@ impl UiState {
             run_spike: std::rc::Rc::new(|_state: &Shared| {}),
             terminal_ref: component_ref::<nsh_base::Terminal>(),
             pty_session: signal(None),
+            shell_dead: signal(false),
+            shell_restart: signal(0),
             pty: None,
             store,
         };
