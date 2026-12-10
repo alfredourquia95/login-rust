@@ -38,11 +38,12 @@ nsh run --target android           # emulador/dispositivo Android
 
 ## CI / Release
 
-`.github/workflows/build-android.yml`: `checks` (`validate-fast.sh --android`)
-→ APK arm64 con uProot **firmado** (secrets `KEYSTORE_BASE64`, `KEYSTORE_PASS`,
-`KEY_ALIAS`), artifact `qrush-apk-arm64-v8a` → en tags `v*`, release con APK +
-`latest.json` para el updater. Tras un push a `main`, el APK se instala desde el
-run de Actions correspondiente.
+`.github/workflows/build-android.yml`: un solo job `build` que compila y
+empaqueta el APK arm64 con uProot **firmado** (secrets `KEYSTORE_BASE64`,
+`KEYSTORE_PASS`, `KEY_ALIAS`), artifact `qrush-apk-arm64-v8a` → en tags `v*`,
+release con APK + `latest.json` para el updater. No hay job de validación: la
+validación es local (`bash scripts/validate-fast.sh`) antes de cada push. Tras
+un push a `main`, el APK se instala desde el run de Actions correspondiente.
 
 El keystore local (`release.jks`) y sus credenciales
 (`.qrush-keystore-credentials.txt`) están gitignorados: no se commitean.

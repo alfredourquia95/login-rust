@@ -38,10 +38,11 @@ Workspace Cargo con arquitectura hexagonal: `app → features/ui/bridge → core
 
 ## CI (`.github/workflows/build-android.yml`)
 
-- `checks` (push a `main` / tags / manual): `validate-fast.sh --android --ui-tests`.
-- `build` (necesita `checks`): APK arm64 con uProot inyectado, firmado si hay
-  secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASS`, `KEY_ALIAS`). Artifact:
-  `qrush-apk-arm64-v8a`.
+- No hay job de validación en CI: la validación es local (`validate-fast.sh`,
+  más `--android` / `--ui-tests` si toca) antes de cada push.
+- `build` (push a `main` / tags / manual): APK arm64 con uProot inyectado,
+  firmado si hay secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASS`, `KEY_ALIAS`).
+  Artifact: `qrush-apk-arm64-v8a`. Cachea el target de NSH (`.nsh/rust/target`).
 - `release-checks` (solo tags `v*`): `nsh test` headless + audit RustSec +
   verificación de firma; crea GitHub Release + `latest.json` (updater).
 
