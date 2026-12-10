@@ -26,19 +26,23 @@ El dominio no sabe que existe NSH ni Android.
 
 ## Desarrollo
 
+Loop rápido (ver también `QWEN.md`):
+
 ```bash
-cargo test -p qrush-core -p qrush-infra   # tests del dominio/adaptadores
-nsh check                                 # cargo check + type-check de tests TSX
-nsh test                                  # tests headless (incluye spike F0)
-nsh run                                   # desktop (Linux/GTK)
-nsh run --target android                  # emulador/dispositivo Android
+cargo check -p <crate>             # feedback inmediato
+bash scripts/validate-fast.sh     # gate antes de push: check --workspace --all-targets + tests de legos
+bash scripts/validate-fast.sh --android   # + check arm64 local (requiere ANDROID_NDK_HOME)
+nsh run                            # desktop (Linux/GTK); nsh test / nsh package: pesados, usar con criterio
+nsh run --target android           # emulador/dispositivo Android
 ```
 
 ## CI / Release
 
-`.github/workflows/build-android.yml`: tests de dominio → `nsh test` → APK
-arm64 **firmado** (secrets `KEYSTORE_BASE64`, `KEYSTORE_PASS`, `KEY_ALIAS`)
-→ en tags `v*`, release con APK + `latest.json` para el updater.
+`.github/workflows/build-android.yml`: `checks` (`validate-fast.sh --android`)
+→ APK arm64 con uProot **firmado** (secrets `KEYSTORE_BASE64`, `KEYSTORE_PASS`,
+`KEY_ALIAS`), artifact `qrush-apk-arm64-v8a` → en tags `v*`, release con APK +
+`latest.json` para el updater. Tras un push a `main`, el APK se instala desde el
+run de Actions correspondiente.
 
 El keystore local (`release.jks`) y sus credenciales
 (`.qrush-keystore-credentials.txt`) están gitignorados: no se commitean.

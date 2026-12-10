@@ -17,19 +17,33 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     let visible = state.terminal_visible;
     let terminal_ref = state.terminal_ref;
 
-    // Force keyboard focus on mount: without it the hidden input never
-    // opens the soft keyboard on Android and the terminal looks dead.
+    // Focus follows visibility: hiding dismisses the keyboard and clears
+    // core focus; showing re-focuses the input once the commit that
+    // re-shows the view has gone out (Android ignores a focus request for
+    // a view that is still invisible). `was_visible` starts false so the
+    // initial show (the panel starts visible) also takes the show path.
+    let was_visible = std::cell::Cell::new(false);
     effect(move || {
-        if let Some(api) = terminal_ref.api::<nsh_base::TerminalApi>() {
-            api.focus();
+        let show = visible.get();
+        let previous = was_visible.replace(show);
+        if previous == show {
+            return;
+        }
+        if show {
+            let focus_ref = terminal_ref;
+            after_answer(move || {
+                if let Some(api) = focus_ref.api::<nsh_base::TerminalApi>() {
+                    api.focus();
+                }
+            });
+        } else {
+            dismiss_keyboard();
         }
     });
 
     let on_data = {
         let state = state.clone();
         move |data: &SharedString| {
-            // Diagnostic counter: proves the terminal's on_data fires.
-            state.input_count.set(state.input_count.get() + 1);
             if let (Some(pty), Some(session)) = (state.pty.clone(), state.pty_session.get()) {
                 let bytes = data.as_bytes().to_vec();
                 spawn(async move {
@@ -71,17 +85,6 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                         .text_xs()
                         .text_color(|| tokens::muted_foreground()),
                 )
-                .child(dynamic({
-                    let session = state.pty_session;
-                    let input_count = state.input_count;
-                    move || {
-                        let label = match session.get() {
-                            Some(id) => format!("session {id} / keys {}", input_count.get()),
-                            None => "no session".to_string(),
-                        };
-                        text(label).text_xs().text_color(|| tokens::muted_foreground())
-                    }
-                }))
                 .child(icon_button(
                     X,
                     "Hide terminal",
@@ -102,8 +105,8 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
         .on_press({
             let terminal_ref = state.terminal_ref;
             move |_: &PressEvent| {
-                // Also focus on every tap: the terminal's internal on_press
-                // is not reliable on Android.
+                // Fallback: tapping the terminal re-requests focus, in case
+                // the soft keyboard was closed by something else.
                 if let Some(api) = terminal_ref.api::<nsh_base::TerminalApi>() {
                     api.focus();
                 }

@@ -6,11 +6,11 @@ use std::sync::Arc;
 
 use qrush_bridge::{UiState, bridge::event_sender};
 use qrush_core::events::DomainEvent;
-use qrush_core::ports::PtyPort;
 use qrush_infra_pty::{PortablePtyAdapter, ShellSpec};
 #[cfg(target_os = "android")]
 use qrush_infra_container::UprootContainer;
 
+#[cfg(target_os = "android")]
 use crate::spike;
 
 pub fn wire(state: &mut UiState) {
@@ -27,12 +27,6 @@ pub fn wire(state: &mut UiState) {
                 if let Some(tx) = event_sender() {
                     let _ = tx.try_send(DomainEvent::PtySessionStarted { session });
                 }
-                // Diagnostic: write a probe command into the PTY so we can
-                // see whether the shell is alive and answering.
-                let probe = b"echo QRUSH_SHELL_ALIVE\n".to_vec();
-                futures::executor::block_on(async {
-                    let _ = pty.write(session, &probe).await;
-                });
             }
             Err(e) => {
                 if let Some(tx) = event_sender() {

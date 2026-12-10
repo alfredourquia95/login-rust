@@ -30,8 +30,8 @@ jobs:
         run: |
           sdkmanager "ndk;27.3.13750724"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> $GITHUB_ENV
-      - name: Fast validation
-        run: bash scripts/validate-fast.sh
+      - name: Fast validation (host + arm64 check + UI tests)
+        run: bash scripts/validate-fast.sh --android --ui-tests
 
   build:
     needs: checks

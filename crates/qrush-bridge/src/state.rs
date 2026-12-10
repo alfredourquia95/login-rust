@@ -44,8 +44,6 @@ pub struct UiState {
     pub terminal_ref: ComponentRef<nsh_base::Terminal>,
     /// The PTY session backing the terminal, once spawned.
     pub pty_session: Signal<Option<SessionId>>,
-    /// Diagnostic: how many input events the terminal delivered to the PTY.
-    pub input_count: Signal<u64>,
     /// The PTY adapter, wired by the composition root (app). `Arc` because
     /// the adapter is `Send`: the background thread spawns the shell with it.
     pub pty: Option<Arc<PortablePtyAdapter>>,
@@ -70,7 +68,6 @@ impl UiState {
             run_spike: std::rc::Rc::new(|_state: &Shared| {}),
             terminal_ref: component_ref::<nsh_base::Terminal>(),
             pty_session: signal(None),
-            input_count: signal(0),
             pty: None,
             store,
         };
