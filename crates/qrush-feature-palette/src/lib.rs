@@ -6,7 +6,7 @@ use nsh_base::{button, input};
 use nsh_core::prelude::*;
 
 use qrush_bridge::panel::Panel;
-use qrush_bridge::state::Shared;
+use qrush_bridge::state::{Shared, TerminalLayout, WorkspaceCommand};
 use qrush_ui::chrome::icon_button;
 use qrush_ui::icons::X;
 use qrush_ui::tokens;
@@ -17,7 +17,13 @@ struct CommandSpec {
 }
 
 fn toggle_terminal(state: &Shared) {
-    state.terminal_visible.set(!state.terminal_visible.get());
+    if state.terminal_visible.get() {
+        state.workspace_command(WorkspaceCommand::ClosePanel(SharedString::from(
+            "terminal:main",
+        )));
+    } else {
+        state.open_panel(SharedString::from("terminal:main"));
+    }
 }
 
 fn close_editor(state: &Shared) {
@@ -28,12 +34,94 @@ fn close_editor(state: &Shared) {
 
 fn show_explorer(state: &Shared) {
     state.activity.set(qrush_bridge::state::Activity::Explorer);
+    state.open_panel(SharedString::from("explorer:main"));
+}
+
+fn preset_one(state: &Shared) {
+    state.workspace_command(WorkspaceCommand::ApplyPreset(1));
+}
+
+fn preset_two(state: &Shared) {
+    state.workspace_command(WorkspaceCommand::ApplyPreset(2));
+}
+
+fn preset_three(state: &Shared) {
+    state.workspace_command(WorkspaceCommand::ApplyPreset(3));
+}
+
+fn split_editor(state: &Shared) {
+    state.workspace_command(WorkspaceCommand::ToggleSplitEditor);
+}
+
+fn swap_editors(state: &Shared) {
+    state.workspace_command(WorkspaceCommand::SwapEditors);
+}
+
+fn terminal_side(state: &Shared) {
+    state.workspace_command(WorkspaceCommand::SetTerminalLayout(TerminalLayout::Side));
+}
+
+fn terminal_half(state: &Shared) {
+    state.workspace_command(WorkspaceCommand::SetTerminalLayout(TerminalLayout::Half));
+}
+
+fn terminal_full(state: &Shared) {
+    state.workspace_command(WorkspaceCommand::SetTerminalLayout(TerminalLayout::Full));
+}
+
+fn open_settings(state: &Shared) {
+    state.open_panel(SharedString::from("settings:main"));
 }
 
 const COMMANDS: &[CommandSpec] = &[
-    CommandSpec { label: "View: Toggle Terminal", action: toggle_terminal },
-    CommandSpec { label: "View: Close Editor", action: close_editor },
-    CommandSpec { label: "View: Show Explorer", action: show_explorer },
+    CommandSpec {
+        label: "View: Toggle Terminal",
+        action: toggle_terminal,
+    },
+    CommandSpec {
+        label: "View: Close Editor",
+        action: close_editor,
+    },
+    CommandSpec {
+        label: "View: Show Explorer",
+        action: show_explorer,
+    },
+    CommandSpec {
+        label: "Workspace: Preset 1 — Enfoque",
+        action: preset_one,
+    },
+    CommandSpec {
+        label: "Workspace: Preset 2 — Editor + Terminal",
+        action: preset_two,
+    },
+    CommandSpec {
+        label: "Workspace: Preset 3 — Completo",
+        action: preset_three,
+    },
+    CommandSpec {
+        label: "Editor: Toggle Split",
+        action: split_editor,
+    },
+    CommandSpec {
+        label: "Editor: Swap Primary and Secondary",
+        action: swap_editors,
+    },
+    CommandSpec {
+        label: "Terminal: Layout Lateral",
+        action: terminal_side,
+    },
+    CommandSpec {
+        label: "Terminal: Layout 50%",
+        action: terminal_half,
+    },
+    CommandSpec {
+        label: "Terminal: Layout 100%",
+        action: terminal_full,
+    },
+    CommandSpec {
+        label: "Preferences: Open Settings",
+        action: open_settings,
+    },
 ];
 
 pub fn command_palette(state: &Shared) -> impl IntoElement {
@@ -120,8 +208,12 @@ pub fn command_palette(state: &Shared) -> impl IntoElement {
 pub struct PalettePanel;
 
 impl Panel for PalettePanel {
-    fn id(&self) -> &'static str { "palette" }
-    fn title(&self) -> &'static str { "Command Palette" }
+    fn id(&self) -> &'static str {
+        "palette"
+    }
+    fn title(&self) -> &'static str {
+        "Command Palette"
+    }
     fn render(&self, state: &Shared) -> AnyElement {
         let palette_open = state.palette_open;
         let st = state.clone();

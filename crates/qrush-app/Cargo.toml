@@ -26,6 +26,13 @@ qrush-feature-editor = { path = "../qrush-feature-editor" }
 qrush-feature-terminal = { path = "../qrush-feature-terminal" }
 qrush-feature-statusbar = { path = "../qrush-feature-statusbar" }
 qrush-feature-palette = { path = "../qrush-feature-palette" }
+qrush-feature-appearance = { path = "../qrush-feature-appearance" }
+qrush-feature-settings = { path = "../qrush-feature-settings" }
+qrush-feature-debug = { path = "../qrush-feature-debug" }
+qrush-feature-search = { path = "../qrush-feature-search" }
+qrush-feature-git = { path = "../qrush-feature-git" }
+qrush-feature-assistant = { path = "../qrush-feature-assistant" }
+qrush-feature-ubuntu = { path = "../qrush-feature-ubuntu" }
 nsh-base = "=0.8.1"
 nsh-core = "=0.8.1"
 

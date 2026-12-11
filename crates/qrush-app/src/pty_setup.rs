@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use qrush_bridge::{UiState, bridge::event_sender};
 use qrush_core::events::DomainEvent;
-use qrush_infra_pty::{PortablePtyAdapter, ShellSpec};
 #[cfg(target_os = "android")]
 use qrush_infra_container::UprootContainer;
+use qrush_infra_pty::{PortablePtyAdapter, ShellSpec};
 
 #[cfg(target_os = "android")]
 use crate::spike;
@@ -90,8 +90,7 @@ fn bootstrap_container() {
     };
     match qrush_infra_distro::ensure_ubuntu_rootfs(
         &dir,
-        qrush_infra_distro::UbuntuArch::current()
-            .unwrap_or(qrush_infra_distro::UbuntuArch::Arm64),
+        qrush_infra_distro::UbuntuArch::current().unwrap_or(qrush_infra_distro::UbuntuArch::Arm64),
         progress,
     ) {
         Ok(_) => {

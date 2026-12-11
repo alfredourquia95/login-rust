@@ -7,6 +7,7 @@ pub mod bridge;
 pub mod demo;
 pub mod panel;
 pub mod state;
+pub mod workspace;
 
 pub use panel::Panel;
 pub use state::{Activity, Shared, UiState};

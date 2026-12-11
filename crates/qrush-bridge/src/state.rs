@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use nsh_core::prelude::*;
 use qrush_core::events::SessionId;
-use qrush_core::ports::{StorePort, session_keys};
+use qrush_core::ports::{PtyPort, StorePort, session_keys};
 use qrush_infra_pty::PortablePtyAdapter;
 use qrush_infra_store::SessionStore;
 use std::sync::Arc;
@@ -22,13 +22,60 @@ pub enum Activity {
     Debug,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EditorPane {
+    Primary,
+    Secondary,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TerminalLayout {
+    Side,
+    Half,
+    Full,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MeshPreset {
+    Mono,
+    Bruma,
+    Puro,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TouchMode {
+    Auto,
+    Touch,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WorkspaceCommand {
+    OpenPanel(SharedString),
+    ClosePanel(SharedString),
+    ApplyPreset(u8),
+    SetTerminalLayout(TerminalLayout),
+    ToggleSplitEditor,
+    SwapEditors,
+    CloseSecondaryEditor,
+}
+
 pub struct UiState {
     pub files: Vec<FileNode>,
     pub documents: BTreeMap<&'static str, Document>,
     /// Files with an open editor tab, in tab order.
     pub open_files: Signal<Vec<SharedString>>,
-    /// The focused editor tab.
+    /// The focused tab in the primary editor.
     pub active_file: Signal<Option<SharedString>>,
+    pub secondary_file: Signal<Option<SharedString>>,
+    pub focused_editor: Signal<EditorPane>,
+    pub split_editor: Signal<bool>,
+    pub focused_panel: Signal<Option<SharedString>>,
+    pub workspace_commands: Signal<Vec<WorkspaceCommand>>,
+    pub terminal_layout: Signal<TerminalLayout>,
+    pub glass_blur: Signal<f32>,
+    pub glass_alpha: Signal<f32>,
+    pub mesh_preset: Signal<MeshPreset>,
+    pub touch_mode: Signal<TouchMode>,
     /// Which activity-bar section the sidebar shows.
     pub activity: Signal<Activity>,
     pub terminal_visible: Signal<bool>,
@@ -69,6 +116,16 @@ impl UiState {
             documents: demo::documents(),
             open_files: signal(Vec::new()),
             active_file: signal(None),
+            secondary_file: signal(None),
+            focused_editor: signal(EditorPane::Primary),
+            split_editor: signal(false),
+            focused_panel: signal(Some(SharedString::from("editor:primary"))),
+            workspace_commands: signal(Vec::new()),
+            terminal_layout: signal(TerminalLayout::Side),
+            glass_blur: signal(22.0),
+            glass_alpha: signal(0.42),
+            mesh_preset: signal(MeshPreset::Bruma),
+            touch_mode: signal(TouchMode::Auto),
             activity: signal(Activity::Explorer),
             terminal_visible: signal(true),
             palette_open: signal(false),
@@ -98,9 +155,13 @@ impl UiState {
         }
     }
 
-    /// Open a file in a tab (idempotent) and focus it. Persisted as the
-    /// session's last open file.
+    /// Open a file in the focused editor (idempotent) and persist the
+    /// primary editor's last open file.
     pub fn open_file(self: &Rc<Self>, id: SharedString) {
+        self.open_file_in(self.focused_editor.get(), id);
+    }
+
+    pub fn open_file_in(self: &Rc<Self>, pane: EditorPane, id: SharedString) {
         if !self.documents.contains_key(id.as_str()) {
             return;
         }
@@ -109,22 +170,93 @@ impl UiState {
             tabs.push(id.clone());
             self.open_files.set(tabs);
         }
-        self.active_file.set(Some(id.clone()));
-        let _ = self.store.set(session_keys::LAST_OPEN_FILE, &id);
+        match pane {
+            EditorPane::Primary => {
+                self.active_file.set(Some(id.clone()));
+                let _ = self.store.set(session_keys::LAST_OPEN_FILE, &id);
+                self.workspace_command(WorkspaceCommand::OpenPanel(SharedString::from(
+                    "editor:primary",
+                )));
+            }
+            EditorPane::Secondary => {
+                self.secondary_file.set(Some(id.clone()));
+                self.split_editor.set(true);
+                self.workspace_command(WorkspaceCommand::OpenPanel(SharedString::from(
+                    "editor:secondary",
+                )));
+            }
+        }
+        self.focused_editor.set(pane);
     }
 
-    /// Close a tab; focus the nearest remaining one.
+    /// Close a tab; focus the nearest remaining one in each editor that
+    /// showed it.
     pub fn close_file(self: &Rc<Self>, id: &SharedString) {
         let mut tabs = self.open_files.get();
-        let Some(index) = tabs.iter().position(|t| t == id) else { return };
+        let Some(index) = tabs.iter().position(|t| t == id) else {
+            return;
+        };
         tabs.remove(index);
         self.open_files.set(tabs.clone());
+        let next = tabs
+            .get(index)
+            .or_else(|| tabs.get(index.wrapping_sub(1)))
+            .cloned();
         if self.active_file.get().as_ref() == Some(id) {
-            let next = tabs
-                .get(index)
-                .or_else(|| tabs.get(index.wrapping_sub(1)))
-                .cloned();
-            self.active_file.set(next);
+            self.active_file.set(next.clone());
+        }
+        if self.secondary_file.get().as_ref() == Some(id) {
+            self.secondary_file.set(next);
+        }
+    }
+
+    pub fn select_file(&self, id: SharedString) {
+        self.select_file_in(EditorPane::Primary, id);
+    }
+
+    pub fn select_file_in(&self, pane: EditorPane, id: SharedString) {
+        if !self.open_files.get().contains(&id) {
+            return;
+        }
+        match pane {
+            EditorPane::Primary => self.active_file.set(Some(id)),
+            EditorPane::Secondary => self.secondary_file.set(Some(id)),
+        }
+        self.focused_editor.set(pane);
+    }
+
+    pub fn focus_panel(&self, id: SharedString) {
+        if id.as_str() == "editor:primary" {
+            self.focused_editor.set(EditorPane::Primary);
+        } else if id.as_str() == "editor:secondary" {
+            self.focused_editor.set(EditorPane::Secondary);
+        }
+        self.focused_panel.set(Some(id));
+    }
+
+    pub fn workspace_command(&self, command: WorkspaceCommand) {
+        self.workspace_commands
+            .update(|commands| commands.push(command));
+    }
+
+    pub fn open_panel(&self, id: SharedString) {
+        self.focus_panel(id.clone());
+        self.workspace_command(WorkspaceCommand::OpenPanel(id));
+    }
+
+    pub fn swap_editors(&self) {
+        let primary = self.active_file.get();
+        let secondary = self.secondary_file.get();
+        self.active_file.set(secondary);
+        self.secondary_file.set(primary);
+    }
+
+    pub fn run_project(&self) {
+        self.open_panel(SharedString::from("terminal:main"));
+        if let (Some(pty), Some(session)) = (self.pty.clone(), self.pty_session.get()) {
+            spawn(async move {
+                let _ = pty.write(session, b"cargo run --release\n").await;
+            });
         }
     }
 
@@ -141,5 +273,65 @@ impl UiState {
             lines.drain(0..drop);
         }
         self.spike_log.set(lines);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nsh_engine::EngineConfig;
+    use nsh_testing::Headless;
+
+    #[component]
+    fn EditorStateContract() -> impl IntoElement {
+        let state = UiState::new().shared();
+        state.open_file(SharedString::from("Cargo.toml"));
+        state.open_file_in(EditorPane::Secondary, SharedString::from("README.md"));
+        assert_eq!(
+            state.active_file.get(),
+            Some(SharedString::from("Cargo.toml"))
+        );
+        assert_eq!(
+            state.secondary_file.get(),
+            Some(SharedString::from("README.md"))
+        );
+        assert_eq!(state.focused_editor.get(), EditorPane::Secondary);
+        assert!(state.split_editor.get());
+        assert_eq!(state.open_files.get().len(), 2);
+
+        state.swap_editors();
+        assert_eq!(
+            state.active_file.get(),
+            Some(SharedString::from("README.md"))
+        );
+        assert_eq!(
+            state.secondary_file.get(),
+            Some(SharedString::from("Cargo.toml"))
+        );
+        assert_eq!(state.open_files.get().len(), 2);
+
+        let state = UiState::new().shared();
+        state.open_file(SharedString::from("Cargo.toml"));
+        state.open_file_in(EditorPane::Secondary, SharedString::from("README.md"));
+        state.close_file(&SharedString::from("Cargo.toml"));
+        assert_eq!(
+            state.active_file.get(),
+            Some(SharedString::from("README.md"))
+        );
+        assert!(
+            !state
+                .open_files
+                .get()
+                .contains(&SharedString::from("Cargo.toml"))
+        );
+
+        text("Editor state tests passed")
+    }
+
+    #[test]
+    fn editor_state_contract_runs_inside_the_engine() {
+        let config = EngineConfig::new(nsh_testing::windowed_root::<EditorStateContract>());
+        let mut app = Headless::start(config).expect("the engine starts");
+        app.wait_for("Editor state tests passed").unwrap();
     }
 }

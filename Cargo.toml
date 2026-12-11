@@ -14,6 +14,13 @@ members = [
     "crates/qrush-feature-terminal",
     "crates/qrush-feature-statusbar",
     "crates/qrush-feature-palette",
+    "crates/qrush-feature-appearance",
+    "crates/qrush-feature-settings",
+    "crates/qrush-feature-debug",
+    "crates/qrush-feature-search",
+    "crates/qrush-feature-git",
+    "crates/qrush-feature-assistant",
+    "crates/qrush-feature-ubuntu",
     "crates/qrush-app",
 ]
 

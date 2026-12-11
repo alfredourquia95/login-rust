@@ -7,11 +7,38 @@ use nsh_core::prelude::*;
 use qrush_core::ports::PtyPort;
 
 use qrush_bridge::panel::Panel;
-use qrush_bridge::state::Shared;
+use qrush_bridge::state::{Shared, TerminalLayout, WorkspaceCommand};
 use qrush_ui::chrome::icon_button;
 use qrush_ui::icons::X;
 use qrush_ui::keyboard::{StickyModifier, apply_sticky_modifier, extended_keyboard_bar};
 use qrush_ui::tokens;
+
+fn layout_button(state: &Shared, layout: TerminalLayout, label: &'static str) -> impl IntoElement {
+    let current = state.terminal_layout;
+    let st = state.clone();
+    button()
+        .on_press(move || {
+            st.workspace_command(WorkspaceCommand::SetTerminalLayout(layout));
+        })
+        .accessibility_label(format!("Terminal layout {label}"))
+        .h(px(40.0))
+        .px_3()
+        .rounded_md()
+        .bg(move || {
+            if current.get() == layout {
+                tokens::accent()
+            } else {
+                tokens::sidebar()
+            }
+        })
+        .child(text(label).text_xs().text_color(move || {
+            if current.get() == layout {
+                tokens::foreground()
+            } else {
+                tokens::muted_foreground()
+            }
+        }))
+}
 
 pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     let visible = state.terminal_visible;
@@ -22,6 +49,8 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     // Sticky Ctrl/Alt shared by the bar and the system keyboard: the next
     // key from either source consumes the armed modifier.
     let sticky = signal(None::<StickyModifier>);
+    let st_close = state.clone();
+    let st_focus = state.clone();
 
     // Focus follows visibility: hiding dismisses the keyboard and clears
     // core focus; showing re-focuses the input once the commit that
@@ -100,16 +129,16 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     view()
         .flex_1()
         .flex_col()
-        .border_t_1()
         .border_color(|| tokens::border())
         .bg(|| tokens::editor_bg())
+        .on_focus(move || st_focus.focus_panel(SharedString::from("terminal:main")))
         .child(
             view()
                 .flex_row()
                 .items_center()
                 .justify_between()
                 .px_3()
-                .h_9()
+                .h(px(48.0))
                 .child(dynamic({
                     let title = title.clone();
                     move || {
@@ -120,15 +149,30 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                             }
                             _ => "TERMINAL".to_string(),
                         };
-                        text(label).text_xs().text_color(|| tokens::muted_foreground())
+                        text(label)
+                            .text_xs()
+                            .text_color(|| tokens::muted_foreground())
                     }
                 }))
-                .child(icon_button(
-                    X,
-                    "Hide terminal",
-                    || false,
-                    move || visible.set(false),
-                )),
+                .child(
+                    view()
+                        .flex_row()
+                        .items_center()
+                        .gap_1()
+                        .child(layout_button(state, TerminalLayout::Side, "Lateral"))
+                        .child(layout_button(state, TerminalLayout::Half, "50%"))
+                        .child(layout_button(state, TerminalLayout::Full, "100%"))
+                        .child(icon_button(
+                            X,
+                            "Hide terminal",
+                            || false,
+                            move || {
+                                st_close.workspace_command(WorkspaceCommand::ClosePanel(
+                                    SharedString::from("terminal:main"),
+                                ));
+                            },
+                        )),
+                ),
         )
         .child(dynamic({
             let restart = state.shell_restart;
@@ -219,8 +263,12 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
 pub struct TerminalPanel;
 
 impl Panel for TerminalPanel {
-    fn id(&self) -> &'static str { "terminal" }
-    fn title(&self) -> &'static str { "Terminal" }
+    fn id(&self) -> &'static str {
+        "terminal:main"
+    }
+    fn title(&self) -> &'static str {
+        "Terminal"
+    }
     fn render(&self, state: &Shared) -> AnyElement {
         terminal_panel(state).into_element()
     }

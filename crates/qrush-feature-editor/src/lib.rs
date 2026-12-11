@@ -7,7 +7,7 @@ use nsh_core::prelude::*;
 
 use qrush_bridge::demo;
 use qrush_bridge::panel::Panel;
-use qrush_bridge::state::Shared;
+use qrush_bridge::state::{EditorPane, Shared};
 use qrush_ui::chrome::icon_button;
 use qrush_ui::icons::X;
 use qrush_ui::tokens;
@@ -16,8 +16,15 @@ fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
-fn tab(state: &Shared, id: SharedString) -> impl IntoElement {
-    let active = state.active_file;
+fn active_file(state: &Shared, pane: EditorPane) -> Signal<Option<SharedString>> {
+    match pane {
+        EditorPane::Primary => state.active_file,
+        EditorPane::Secondary => state.secondary_file,
+    }
+}
+
+fn tab(state: &Shared, pane: EditorPane, id: SharedString) -> impl IntoElement {
+    let active = active_file(state, pane);
     let st_open = state.clone();
     let st_close = state.clone();
     let label = file_name(&id).to_string();
@@ -38,20 +45,26 @@ fn tab(state: &Shared, id: SharedString) -> impl IntoElement {
         .h_9()
         .border_r_1()
         .border_color(|| tokens::border())
-        .bg(move || if selected_bg() { tokens::editor_bg() } else { tokens::sidebar() })
+        .bg(move || {
+            if selected_bg() {
+                tokens::editor_bg()
+            } else {
+                tokens::sidebar()
+            }
+        })
         .child(
             button()
-                .on_press(move || st_open.open_file(id_open.clone()))
+                .on_press(move || st_open.select_file_in(pane, id_open.clone()))
                 .accessibility_label(format!("Open {}", label))
                 .h_9()
                 .px_3()
-                .child(
-                    text(label)
-                        .text_sm()
-                        .text_color(move || {
-                            if selected_fg() { tokens::foreground() } else { tokens::muted_foreground() }
-                        }),
-                ),
+                .child(text(label).text_sm().text_color(move || {
+                    if selected_fg() {
+                        tokens::foreground()
+                    } else {
+                        tokens::muted_foreground()
+                    }
+                })),
         )
         .child(icon_button(
             X,
@@ -61,7 +74,7 @@ fn tab(state: &Shared, id: SharedString) -> impl IntoElement {
         ))
 }
 
-fn tab_strip(state: &Shared) -> impl IntoElement {
+fn tab_strip(state: &Shared, pane: EditorPane) -> impl IntoElement {
     let open_files = state.open_files;
     let st = state.clone();
     view()
@@ -74,12 +87,12 @@ fn tab_strip(state: &Shared) -> impl IntoElement {
             let tabs = open_files.get();
             view()
                 .flex_row()
-                .children(tabs.into_iter().map(|id| tab(&st, id).into_element()))
+                .children(tabs.into_iter().map(|id| tab(&st, pane, id).into_element()))
         }))
 }
 
-fn breadcrumbs(state: &Shared) -> impl IntoElement {
-    let active = state.active_file;
+fn breadcrumbs(state: &Shared, pane: EditorPane) -> impl IntoElement {
+    let active = active_file(state, pane);
     view()
         .flex_row()
         .items_center()
@@ -92,7 +105,9 @@ fn breadcrumbs(state: &Shared) -> impl IntoElement {
                 .get()
                 .map(|p| p.split('/').collect::<Vec<_>>().join("  >  "))
                 .unwrap_or_default();
-            text(crumbs).text_xs().text_color(|| tokens::muted_foreground())
+            text(crumbs)
+                .text_xs()
+                .text_color(|| tokens::muted_foreground())
         }))
 }
 
@@ -121,16 +136,22 @@ fn open_editor(state: &Shared, id: &str) -> impl IntoElement {
         .flex_1()
 }
 
-pub fn editor_pane(state: &Shared) -> impl IntoElement {
-    let active = state.active_file;
+fn editor_pane_for(state: &Shared, pane: EditorPane) -> impl IntoElement {
+    let active = active_file(state, pane);
     let st = state.clone();
+    let panel_id = match pane {
+        EditorPane::Primary => "editor:primary",
+        EditorPane::Secondary => "editor:secondary",
+    };
+    let st_focus = state.clone();
 
     view()
         .flex_1()
         .flex_col()
         .bg(|| tokens::editor_bg())
-        .child(tab_strip(state))
-        .child(breadcrumbs(state))
+        .on_focus(move || st_focus.focus_panel(SharedString::from(panel_id)))
+        .child(tab_strip(state, pane))
+        .child(breadcrumbs(state, pane))
         .child(dynamic(move || match active.get() {
             Some(id) => open_editor(&st, &id).into_element(),
             None => view()
@@ -139,7 +160,12 @@ pub fn editor_pane(state: &Shared) -> impl IntoElement {
                 .items_center()
                 .justify_center()
                 .gap_2()
-                .child(text("QRUSH IDE").text_2xl().font_weight(FontWeight::SEMIBOLD).text_color(|| tokens::foreground()))
+                .child(
+                    text("QRUSH WORKSPACE")
+                        .text_2xl()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(|| tokens::foreground()),
+                )
                 .child(
                     text("Select a file in the explorer to start editing")
                         .text_sm()
@@ -149,14 +175,36 @@ pub fn editor_pane(state: &Shared) -> impl IntoElement {
         }))
 }
 
+pub fn editor_pane(state: &Shared) -> impl IntoElement {
+    editor_pane_for(state, EditorPane::Primary)
+}
+
 /// The shell-facing panel: implements the `Panel` contract so the shell
 /// can compose this feature by id, without knowing its concrete type.
 pub struct EditorPanel;
 
 impl Panel for EditorPanel {
-    fn id(&self) -> &'static str { "editor" }
-    fn title(&self) -> &'static str { "Editor" }
+    fn id(&self) -> &'static str {
+        "editor:primary"
+    }
+    fn title(&self) -> &'static str {
+        "Editor"
+    }
     fn render(&self, state: &Shared) -> AnyElement {
-        editor_pane(state).into_element()
+        editor_pane_for(state, EditorPane::Primary).into_element()
+    }
+}
+
+pub struct SecondaryEditorPanel;
+
+impl Panel for SecondaryEditorPanel {
+    fn id(&self) -> &'static str {
+        "editor:secondary"
+    }
+    fn title(&self) -> &'static str {
+        "Editor 2"
+    }
+    fn render(&self, state: &Shared) -> AnyElement {
+        editor_pane_for(state, EditorPane::Secondary).into_element()
     }
 }

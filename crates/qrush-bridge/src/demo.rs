@@ -13,11 +13,21 @@ pub struct FileNode {
 
 impl FileNode {
     pub fn file(id: &str, label: &str) -> Self {
-        Self { id: id.into(), label: label.into(), is_dir: false, children: vec![] }
+        Self {
+            id: id.into(),
+            label: label.into(),
+            is_dir: false,
+            children: vec![],
+        }
     }
 
     pub fn dir(id: &str, label: &str, children: Vec<FileNode>) -> Self {
-        Self { id: id.into(), label: label.into(), is_dir: true, children }
+        Self {
+            id: id.into(),
+            label: label.into(),
+            is_dir: true,
+            children,
+        }
     }
 }
 

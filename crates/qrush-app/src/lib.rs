@@ -4,10 +4,12 @@
 //! panels (dumb views) into the shell layout. Business logic lives in
 //! `qrush-core` and its infra adapters, never here.
 
+mod chrome;
+mod pty_setup;
 mod registry;
 mod shell;
 mod spike;
-mod pty_setup;
+mod workspace;
 
 use nsh_core::prelude::*;
 

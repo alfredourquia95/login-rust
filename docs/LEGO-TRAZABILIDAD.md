@@ -105,13 +105,21 @@ adaptador (derecha); solo con `Command` y `Projection`.
 
 | Región | Lego (crate) | Archivo principal | Proyección | Test headless |
 |---|---|---|---|---|
-| **A** ActivityBar | `qrush-feature-activitybar` | `features/activity_bar.rs` | `activity`, `terminal_visible`, `palette_open` | toggles cambian sección |
-| **S** SideBar/Explorer | `qrush-feature-explorer` | `features/side_bar.rs` | `files`, `active_file` | "lista los crates" |
-| **E** EditorPane | `qrush-feature-editor` | `features/editor_pane.rs` | `open_files`, `active_file`, `documents` | "abrir archivo → breadcrumbs" |
-| **T** Terminal | `qrush-feature-terminal` | `features/terminal_panel.rs` | `terminal_visible` (+ PtyOutput en F1) | toggle visible |
-| **B** StatusBar | `qrush-feature-statusbar` | `features/status_bar.rs` | `bridge_ticks`, `active_file`, git/LSP | "bridge N" (spike F0) |
-| Overlay palette | `qrush-feature-palette` | `features/command_palette.rs` | `palette_open`, query | filtra comandos |
-| Layout (todo) | `qrush-app` | `shell.rs` | — | "monta las regiones" |
+| **A** ActivityBar | `qrush-feature-activitybar` | `src/lib.rs` | `activity`, `focused_panel`, `terminal_visible` | abre paneles por ID |
+| **S** Explorer | `qrush-feature-explorer` | `src/lib.rs` | `files`, `active_file` | abrir `Cargo.toml` |
+| **E** Editor principal | `qrush-feature-editor` | `src/lib.rs` | `open_files`, `active_file`, `documents` | documento y breadcrumbs |
+| **E2** Editor secundario | `qrush-feature-editor` | `src/lib.rs` | `secondary_file`, `focused_editor` | split monta `Editor 2` |
+| **T** Terminal | `qrush-feature-terminal` | `src/lib.rs` | `terminal_visible`, `terminal_layout`, PTY | toggle y layouts |
+| Search | `qrush-feature-search` | `src/lib.rs` | query/filtro local + datos demo | filtro combina texto/tipo |
+| Git | `qrush-feature-git` | `src/lib.rs` | datos demo; acciones disabled | no ejecuta Git |
+| QRUSH IA | `qrush-feature-assistant` | `src/lib.rs` | modo/borrador local + datos demo | abre desde ActivityBar |
+| Ubuntu Files | `qrush-feature-ubuntu` | `src/lib.rs` | path/selección/vista local demo | no toca rootfs |
+| Appearance | `qrush-feature-appearance` | `src/lib.rs` | `glass_blur`, `glass_alpha`, `mesh_preset` | cambia preferencias reales |
+| Settings | `qrush-feature-settings` | `src/lib.rs` | presets, `touch_mode` | aplica comandos |
+| Debug | `qrush-feature-debug` | `src/lib.rs` | `run_spike`, `spike_log` | conserva spike uProot |
+| **B** StatusBar | `qrush-feature-statusbar` | `src/lib.rs` | `bridge_ticks`, archivo y panel activo | "bridge N" |
+| Overlay palette | `qrush-feature-palette` | `src/lib.rs` | `palette_open`, query | filtra comandos |
+| Layout/persistencia | `qrush-app` + `qrush-bridge` | `workspace.rs` | `DockAreaLayout`, `WorkspaceCommand` | presets 1–3 y round-trip JSON |
 
 **Hoy (extracción ejecutada)** cada feature es un crate real en
 `crates/qrush-feature-*/src/lib.rs` y compila por separado. El ViewModel

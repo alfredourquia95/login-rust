@@ -76,7 +76,9 @@ fn run() {
             }
             if out.stdout.trim() == "QRUSH_OK" {
                 let _ = event_sender().map(|tx| {
-                    tx.try_send(DomainEvent::ContainerReady { distro: "alpine".to_string() })
+                    tx.try_send(DomainEvent::ContainerReady {
+                        distro: "alpine".to_string(),
+                    })
                 });
             }
         }

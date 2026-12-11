@@ -35,7 +35,8 @@ crates/
 │
 ├─ qrush-bridge/            LEGO de transporte. Canal bounded + drenador
 │                           engine + proyección DomainEvent -> señales/ViewModel.
-│                           Único lugar que conoce "cómo llegan los eventos".
+│                           `workspace.rs`: presets, límites y DockAreaState
+│                           como datos puros, sin vistas ni almacenamiento.
 │
 ├─ qrush-infra-*/           LEGOS de infraestructura (1 puerto = 1 crate):
 │   ├─ qrush-infra-store/     StorePort  (rusqlite)        [existe hoy: store.rs]
@@ -50,15 +51,23 @@ crates/
 │                           Sin lógica: solo presentación reutilizable.
 │
 ├─ qrush-feature-*/         LEGOS de funcionalidad/pantalla (vista tonta):
-│   ├─ qrush-feature-explorer/  árbol + búsqueda de archivos
-│   ├─ qrush-feature-editor/    tabs + breadcrumbs + editor
-│   ├─ qrush-feature-terminal/  terminal + extended keyboard
-│   ├─ qrush-feature-git/       status, diff, commit/push
-│   ├─ qrush-feature-search/    búsqueda global
-│   └─ qrush-feature-statusbar/ barra de estado
+│   ├─ qrush-feature-activitybar/ apertura de paneles por PanelId
+│   ├─ qrush-feature-explorer/    árbol del proyecto
+│   ├─ qrush-feature-editor/      Editor principal + secundario
+│   ├─ qrush-feature-terminal/    terminal PTY + extended keyboard
+│   ├─ qrush-feature-search/      búsqueda AST local (demo)
+│   ├─ qrush-feature-git/         control de código fuente (demo)
+│   ├─ qrush-feature-assistant/   QRUSH IA (demo, sin backend)
+│   ├─ qrush-feature-ubuntu/      Ubuntu Files (demo, sin rootfs)
+│   ├─ qrush-feature-appearance/  Glass Studio y fondo
+│   ├─ qrush-feature-settings/    preferencias del workspace
+│   ├─ qrush-feature-debug/       spike uProot + log
+│   ├─ qrush-feature-palette/     comandos del workspace
+│   └─ qrush-feature-statusbar/   barra de estado
 │
 └─ qrush-app/               COMPOSICIÓN ROOT. Registro de legos, wiring,
-                            `shell.rs` (layout), `native_module`. Nada más.
+                            `shell.rs`, `chrome.rs`, `workspace.rs` (DockArea,
+                            comandos y Storage), `native_module`.
 ```
 
 ### Regla de dependencias (hacia adentro)
