@@ -29,6 +29,7 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     // a view that is still invisible). `was_visible` starts false so the
     // initial show (the panel starts visible) also takes the show path.
     let was_visible = std::cell::Cell::new(false);
+    let resize_ctx = state.clone();
     effect(move || {
         let show = visible.get();
         let previous = was_visible.replace(show);
@@ -37,9 +38,23 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
         }
         if show {
             let focus_ref = terminal_ref;
+            let resize_ctx = resize_ctx.clone();
             after_answer(move || {
                 if let Some(api) = focus_ref.api::<nsh_base::TerminalApi>() {
                     api.focus();
+                }
+                // Nudge full-screen apps into repainting: Linux/Android
+                // deliver SIGWINCH even for an unchanged size. Keeps
+                // scrollback (kept by the emulator) and TUI state intact
+                // without replaying output bytes.
+                if let (Some(pty), Some((cols, rows)), Some(session)) = (
+                    resize_ctx.pty.clone(),
+                    resize_ctx.terminal_size.get(),
+                    resize_ctx.pty_session.get(),
+                ) {
+                    spawn(async move {
+                        let _ = pty.resize(session, cols, rows).await;
+                    });
                 }
             });
         } else {
@@ -64,6 +79,11 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
         let state = state.clone();
         move |event: &TerminalEvent| {
             if let TerminalEvent::Resize(cols, rows) = event {
+                if *cols == 0 || *rows == 0 {
+                    // Collapsing the panel can report a zero-sized view; a
+                    // zero PTY is never useful and would corrupt line discipline.
+                    return;
+                }
                 let (cols, rows) = (*cols as u16, *rows as u16);
                 // Remember it even without a live session: the bridge
                 // applies it when a new shell is spawned.
