@@ -9,12 +9,14 @@
 //! Phase 0 proves the path with a synthetic producer; Phase 1 replaces it
 //! with the PTY/container adapters.
 
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, bounded};
 use nsh_core::prelude::*;
 use qrush_core::events::DomainEvent;
+use qrush_core::ports::PtyPort;
+use qrush_infra_pty::PortablePtyAdapter;
 
 use crate::state::UiState;
 
@@ -39,8 +41,10 @@ pub fn start(state: &UiState) {
     let ticks = state.bridge_ticks;
     let spike_log = state.spike_log;
     let terminal_ref = state.terminal_ref;
+    let terminal_size = state.terminal_size;
     let pty_session = state.pty_session;
     let shell_dead = state.shell_dead;
+    let pty = state.pty.clone();
     let (tx, rx) = bounded::<DomainEvent>(256);
     if let Ok(mut guard) = EVENTS.write() {
         *guard = Some(tx.clone());
@@ -51,7 +55,16 @@ pub fn start(state: &UiState) {
         line: "engine tick".to_string(),
     });
     spawn_producer(tx);
-    spawn_drainer(rx, ticks, spike_log, terminal_ref, pty_session, shell_dead);
+    spawn_drainer(
+        rx,
+        ticks,
+        spike_log,
+        terminal_ref,
+        terminal_size,
+        pty_session,
+        shell_dead,
+        pty,
+    );
 }
 
 /// Synthetic background producer: stands in for PTY/git/LSP work until the
@@ -74,8 +87,10 @@ fn spawn_drainer(
     ticks: Signal<u64>,
     spike_log: Signal<Vec<SharedString>>,
     terminal_ref: ComponentRef<nsh_base::Terminal>,
+    terminal_size: Signal<Option<(u16, u16)>>,
     pty_session: Signal<Option<qrush_core::events::SessionId>>,
     shell_dead: Signal<bool>,
+    pty: Option<Arc<PortablePtyAdapter>>,
 ) {
     set_interval(Duration::from_millis(16), move || {
         let mut drained = 0u64;
@@ -97,8 +112,19 @@ fn spawn_drainer(
                     push_log(&spike_log, format!("container ready: {distro}"))
                 }
                 DomainEvent::PtySessionStarted { session } => {
+                    // Fresh session: drop any bootstrap/exit noise from the
+                    // previous one, then apply the size the terminal
+                    // reported before the shell existed.
+                    if let Some(api) = terminal_ref.api::<nsh_base::TerminalApi>() {
+                        api.reset();
+                    }
                     pty_session.set(Some(session));
                     shell_dead.set(false);
+                    if let (Some(pty), Some((cols, rows))) = (pty.clone(), terminal_size.get()) {
+                        spawn(async move {
+                            let _ = pty.resize(session, cols, rows).await;
+                        });
+                    }
                 }
                 DomainEvent::PtyExited { .. } => {
                     pty_session.set(None);

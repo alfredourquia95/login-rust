@@ -21,9 +21,37 @@ const ARROW_LEFT: &str = "<path d=\"M19 12H5\"/><path d=\"m12 19-7-7 7-7\"/>";
 type InputCallback = Rc<dyn Fn(&str)>;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum StickyModifier {
+pub enum StickyModifier {
     Ctrl,
     Alt,
+}
+
+/// Applies an armed Ctrl/Alt from the bar to a key coming from the *system*
+/// keyboard (typed into the terminal's hidden input). A single printable
+/// character consumes the modifier; anything else passes through untouched,
+/// leaving the modifier armed for the next real key.
+pub fn apply_sticky_modifier(input: &str, sticky: Signal<Option<StickyModifier>>) -> String {
+    let Some(modifier) = sticky.get_untracked() else {
+        return input.to_string();
+    };
+    match sticky_transform(input, modifier) {
+        Some(sequence) => {
+            sticky.set(None);
+            sequence
+        }
+        None => input.to_string(),
+    }
+}
+
+/// `Some(sequence)` when `input` is a single keypress that consumes
+/// `modifier`; `None` when it should pass through with the modifier kept.
+fn sticky_transform(input: &str, modifier: StickyModifier) -> Option<String> {
+    let mut chars = input.chars();
+    let ch = chars.next()?;
+    if chars.next().is_some() {
+        return None;
+    }
+    Some(modified_letter(ch, Some(modifier)))
 }
 
 /// Renders the extended keyboard used above the software keyboard.
@@ -36,9 +64,15 @@ enum StickyModifier {
 /// `"\x03"`); Alt prefixes the letter with ESC (Alt+x is `"\x1bx"`). Without
 /// a modifier, the auxiliary `c`, `d`, `z`, `l`, `r` and `x` keys emit the
 /// letter itself. Non-letter keys do not consume a sticky modifier.
-pub fn extended_keyboard_bar(on_input: impl Fn(&str) + 'static) -> impl IntoElement {
+///
+/// `sticky` is shared with the system keyboard: keys typed through the
+/// terminal's hidden input also consume an armed modifier (see
+/// [`apply_sticky_modifier`]).
+pub fn extended_keyboard_bar(
+    sticky: Signal<Option<StickyModifier>>,
+    on_input: impl Fn(&str) + 'static,
+) -> impl IntoElement {
     let on_input: InputCallback = Rc::new(on_input);
-    let sticky = signal(None::<StickyModifier>);
 
     view()
         .w_full()
@@ -217,7 +251,7 @@ fn arrow_key(
 
 #[cfg(test)]
 mod tests {
-    use super::{StickyModifier, modified_letter};
+    use super::{StickyModifier, modified_letter, sticky_transform};
 
     #[test]
     fn ctrl_letters_emit_control_bytes() {
@@ -243,5 +277,28 @@ mod tests {
     fn alt_and_unmodified_letters_emit_expected_sequences() {
         assert_eq!(modified_letter('x', Some(StickyModifier::Alt)), "\x1bx");
         assert_eq!(modified_letter('c', None), "c");
+    }
+
+    #[test]
+    fn sticky_transform_applies_ctrl_to_single_keys() {
+        assert_eq!(
+            sticky_transform("c", StickyModifier::Ctrl).as_deref(),
+            Some("\x03")
+        );
+        assert_eq!(
+            sticky_transform("C", StickyModifier::Ctrl).as_deref(),
+            Some("\x03")
+        );
+        assert_eq!(
+            sticky_transform("x", StickyModifier::Alt).as_deref(),
+            Some("\x1bx")
+        );
+    }
+
+    #[test]
+    fn sticky_transform_passes_multi_char_input_through() {
+        assert_eq!(sticky_transform("ab", StickyModifier::Ctrl), None);
+        assert_eq!(sticky_transform("", StickyModifier::Ctrl), None);
+        assert_eq!(sticky_transform("ñ", StickyModifier::Ctrl).as_deref(), Some("ñ"));
     }
 }

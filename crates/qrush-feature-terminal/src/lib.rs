@@ -10,7 +10,7 @@ use qrush_bridge::panel::Panel;
 use qrush_bridge::state::Shared;
 use qrush_ui::chrome::icon_button;
 use qrush_ui::icons::X;
-use qrush_ui::keyboard::extended_keyboard_bar;
+use qrush_ui::keyboard::{StickyModifier, apply_sticky_modifier, extended_keyboard_bar};
 use qrush_ui::tokens;
 
 pub fn terminal_panel(state: &Shared) -> impl IntoElement {
@@ -19,6 +19,9 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     let shell_dead = state.shell_dead;
     // Title reported by the program running in the shell (OSC 0/2).
     let title = signal(Option::<SharedString>::None);
+    // Sticky Ctrl/Alt shared by the bar and the system keyboard: the next
+    // key from either source consumes the armed modifier.
+    let sticky = signal(None::<StickyModifier>);
 
     // Focus follows visibility: hiding dismisses the keyboard and clears
     // core focus; showing re-focuses the input once the commit that
@@ -47,8 +50,9 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
     let on_data = {
         let state = state.clone();
         move |data: &SharedString| {
+            let input = apply_sticky_modifier(data.as_str(), sticky);
             if let (Some(pty), Some(session)) = (state.pty.clone(), state.pty_session.get()) {
-                let bytes = data.as_bytes().to_vec();
+                let bytes = input.into_bytes();
                 spawn(async move {
                     let _ = pty.write(session, &bytes).await;
                 });
@@ -60,10 +64,13 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
         let state = state.clone();
         move |event: &TerminalEvent| {
             if let TerminalEvent::Resize(cols, rows) = event {
-                let (cols, rows) = (*cols, *rows);
+                let (cols, rows) = (*cols as u16, *rows as u16);
+                // Remember it even without a live session: the bridge
+                // applies it when a new shell is spawned.
+                state.terminal_size.set(Some((cols, rows)));
                 if let (Some(pty), Some(session)) = (state.pty.clone(), state.pty_session.get()) {
                     spawn(async move {
-                        let _ = pty.resize(session, cols as u16, rows as u16).await;
+                        let _ = pty.resize(session, cols, rows).await;
                     });
                 }
             }
@@ -147,7 +154,8 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                 .component_ref(&terminal_ref)
                 .accessibility_label("Terminal")
                 .cursor_class("bg-foreground/60")
-                .send_composing(true)
+                .bg(|| tokens::editor_bg())
+                .scrollback(5000)
                 .on_data(on_data)
                 .on_resize(on_resize)
                 .on_title_change({
@@ -166,7 +174,7 @@ pub fn terminal_panel(state: &Shared) -> impl IntoElement {
                 }
             }
         })
-        .child(extended_keyboard_bar({
+        .child(extended_keyboard_bar(sticky, {
             let state = state.clone();
             let bar_ref = state.terminal_ref;
             move |seq: &str| {

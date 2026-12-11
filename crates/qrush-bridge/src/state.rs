@@ -42,6 +42,10 @@ pub struct UiState {
     pub run_spike: std::rc::Rc<dyn Fn(&Shared)>,
     /// The terminal's ref: the bridge writes PTY output through its API.
     pub terminal_ref: ComponentRef<nsh_base::Terminal>,
+    /// Last size in cells reported by `on_resize`; the PTY is (re)sized
+    /// from it when a session starts, since `on_resize` fires only once
+    /// the terminal is laid out.
+    pub terminal_size: Signal<Option<(u16, u16)>>,
     /// The PTY session backing the terminal, once spawned.
     pub pty_session: Signal<Option<SessionId>>,
     /// True once the shell process ended (EOF/error or failed spawn); the
@@ -72,6 +76,7 @@ impl UiState {
             spike_log: signal(Vec::new()),
             run_spike: std::rc::Rc::new(|_state: &Shared| {}),
             terminal_ref: component_ref::<nsh_base::Terminal>(),
+            terminal_size: signal(None),
             pty_session: signal(None),
             shell_dead: signal(false),
             shell_restart: signal(0),
