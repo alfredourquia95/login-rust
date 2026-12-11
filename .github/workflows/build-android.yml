@@ -10,6 +10,11 @@ jobs:
   # (scripts/validate-fast.sh). Este workflow solo construye el APK.
   build:
     runs-on: ubuntu-latest
+    env:
+      # La compilación se cachea por contenido (no por target/):
+      # cada run re-hace checkout y cambia mtimes, por lo que
+      # rust-cache solo no evita recompilar. sccache sí.
+      RUSTC_WRAPPER: sccache
     strategy:
       matrix:
         abi: [arm64-v8a]
@@ -26,6 +31,17 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
           workspaces: .nsh/rust -> target
+      - name: Install sccache
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/mozilla/sccache/releases/download/v0.10.0/sccache-v0.10.0-x86_64-unknown-linux-musl.tar.gz \
+            | tar -xz --strip-components=1 -C "$HOME/.local/bin" --wildcards '*/sccache'
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/sccache
+          key: sccache-${{ hashFiles('Cargo.lock') }}
+          restore-keys: sccache-
       - name: Install Linux desktop build dependencies
         # Requerido por los build scripts (glib-sys/pkg-config) aunque el
         # target sea Android. Verificado: sin esto, falla Package APK.
