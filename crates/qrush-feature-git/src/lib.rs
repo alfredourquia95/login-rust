@@ -7,7 +7,7 @@
 //! there is no selection, arriving content, overlay, layout, gesture, loading
 //! or live motion, so reduced-motion behavior is identical.
 
-use nsh_base::{button, input};
+use qrush_ui::controls::{button, input};
 use nsh_core::prelude::*;
 
 use qrush_bridge::panel::Panel;

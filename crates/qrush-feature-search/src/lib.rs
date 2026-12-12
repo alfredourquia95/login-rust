@@ -6,7 +6,7 @@
 //! reduced-motion behavior is identical. There are no overlays, gestures,
 //! loading indicators, layout transitions or live animations.
 
-use nsh_base::{button, input};
+use qrush_ui::controls::{button, input};
 use nsh_core::{prelude::signal as use_signal, prelude::*};
 
 use qrush_bridge::panel::Panel;

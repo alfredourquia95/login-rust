@@ -36,6 +36,6 @@ qrush-feature-ubuntu = { path = "../qrush-feature-ubuntu" }
 nsh-base = "=0.8.1"
 nsh-core = "=0.8.1"
 
-# Host tooling: the harness runtime and test runner link this.
-[target.'cfg(all(not(target_os = "ios"), not(target_os = "android"), not(target_arch = "wasm32")))'.dependencies]
-nsh-platform-linux = { version = "=0.8.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net", "sound"] }
+[dev-dependencies]
+nsh-engine = { version = "=0.8.1" }
+nsh-testing = { version = "=0.8.1" }

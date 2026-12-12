@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use nsh_base::button;
+use crate::controls::button;
 use nsh_core::prelude::*;
 
 use crate::icons::icon;

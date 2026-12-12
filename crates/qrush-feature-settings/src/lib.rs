@@ -1,7 +1,7 @@
 //! Workspace settings: real local preferences and explicit placeholders
 //! for options that still require a runner or another backend.
 
-use nsh_base::button;
+use qrush_ui::controls::button;
 use nsh_core::prelude::*;
 
 use qrush_bridge::panel::Panel;

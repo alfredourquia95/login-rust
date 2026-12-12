@@ -1,8 +1,7 @@
 //! Editor pane: document tabs, breadcrumbs, and the code `Editor` with an
 //! empty state when no file is open.
 
-use nsh_base::button;
-use nsh_base::editor::{EditorClasses, editor};
+use qrush_ui::controls::{button, editor, EditorClasses};
 use nsh_core::prelude::*;
 
 use qrush_bridge::demo;

@@ -1,7 +1,7 @@
 //! Appearance panel: real, token-backed glass and ambient background
 //! preferences shared by the workspace shell.
 
-use nsh_base::button;
+use qrush_ui::controls::button;
 use nsh_core::prelude::*;
 
 use qrush_bridge::panel::Panel;
